@@ -8,7 +8,7 @@
  * site.json alone.
  *
  *   VELVET_PRIVATE_FILE   path to the private records, kept outside the checkout
- *   VELVET_LAUNCHED=1     build as if the dossiers had been launched
+ *   VELVET_LAUNCHED=1     build as if the dossiers had been launched (or =0, as if they had not)
  *   VELVET_RSVP=closed    build with the RSVP book closed (or =open)
  *   VELVET_VOTING_URL=…   build with voting open, pointing at this address
  */
@@ -28,7 +28,8 @@ export const privateFilesSupplied =
   (Boolean(override('VELVET_PRIVATE_FILE')) && suppliesAll(fileProvider(override('VELVET_PRIVATE_FILE')), slugs));
 
 /** The private files are switched on AND supplied. If either is missing the site fails closed. */
-export const dossiersReady = (site.dossiers.launched || override('VELVET_LAUNCHED') === '1') && privateFilesSupplied;
+const launched = override('VELVET_LAUNCHED') ? override('VELVET_LAUNCHED') === '1' : site.dossiers.launched;
+export const dossiersReady = launched && privateFilesSupplied;
 
 /** Guests can still reply. */
 export const rsvpOpen = override('VELVET_RSVP') ? override('VELVET_RSVP') !== 'closed' : site.rsvp.open !== false;

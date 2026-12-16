@@ -5,7 +5,7 @@
   },
   {
     "question": "What should I read first?",
-    "answer": "Find your portrait in the Confidential Archives and open your own file. Read your story, what you want and who you know. The six short previews tell you what sort of part you’ll play."
+    "answer": "Find your character dossier in the Confidential Archives and open your own file. Read your story, what you want and who you know. The six short previews tell you what sort of part you’ll play."
   },
   {
     "question": "When do I get my booklet?",
@@ -32,8 +32,12 @@
     "answer": "Ask them for a quick word before the round ends. Try the alternative in your booklet if there is one. If a task says “only if” and it never happens, skip it."
   },
   {
+    "question": "Which rooms are we using?",
+    "answer": "Most of the house, but not the bedrooms. The round table will be in the main room. Most of the drinks and food will be in the upstairs kitchen, and there may be some food downstairs too. The garden is the smoking area. There are decorations everywhere, so keep your eyes open."
+  },
+  {
     "question": "Where can I look for clues?",
-    "answer": "Stick to the living room and the two kitchens. Leave shared clues where you found them. Bedrooms, cupboards, drawers and people’s bags are off limits."
+    "answer": "Try the main room, the two kitchens and the hallways. Leave shared clues where you found them. Bedrooms, cupboards, drawers and people’s bags are off limits."
   },
   {
     "question": "Can I use my phone?",

@@ -15,14 +15,14 @@ writeFileSync(SAMPLE, JSON.stringify(sampleFile(JSON.parse(readFileSync('src/con
 
 // Start from a clean slate: none of the overrides may leak in from the shell.
 const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(VELVET_|VC_FILE_|NETLIFY$)/.test(key)));
-const ready = { VELVET_PRIVATE_FILE: SAMPLE, VELVET_LAUNCHED: '1' };
+const supplied = { VELVET_PRIVATE_FILE: SAMPLE };
 export const DUMMY_FORM = 'https://example.org/dummy-voting-form';
 const builds = {
-  ready, // what guests will see once the dossiers are launched
-  staged: {}, // exactly as committed, with no private files supplied
-  'launched-without-files': { VELVET_LAUNCHED: '1' }, // switched on, but nothing supplied: must fail closed
-  'rsvp-closed': { ...ready, VELVET_RSVP: 'closed' },
-  'voting-open': { ...ready, VELVET_VOTING_URL: DUMMY_FORM },
+  live: supplied, // exactly as committed, with every private file supplied: what guests see
+  'rsvp-open': { ...supplied, VELVET_RSVP: 'open' }, // the same, with the RSVP book reopened: the reservation slip must keep working
+  'launched-without-files': {}, // exactly as committed, but nothing supplied: must fail closed
+  staged: { ...supplied, VELVET_LAUNCHED: '0' }, // files supplied but the dossiers switched off: must fail closed
+  'voting-open': { ...supplied, VELVET_VOTING_URL: DUMMY_FORM },
 };
 
 const run = (label, command, args, env = base) => {
@@ -39,7 +39,7 @@ const run = (label, command, args, env = base) => {
 
 for (const [name, env] of Object.entries(builds)) run(`build: ${name}`, 'npx', ['astro', 'build', '--outDir', `scratch/builds/${name}`], { ...base, ...env });
 run('private-file handler', 'node', ['tools/core.test.mjs']);
-run('invitation', 'node', ['tools/interactions.mjs', 'scratch/builds/ready']);
-run('site (dossiers launched)', 'node', ['tools/site.test.mjs', 'scratch/builds/ready']);
-run('other states', 'node', ['tools/states.test.mjs', 'scratch/builds']);
+run('invitation', 'node', ['tools/interactions.mjs', 'scratch/builds/live']);
+run('site (with the RSVP book open, so the slip is tested too)', 'node', ['tools/site.test.mjs', 'scratch/builds/rsvp-open']);
+run('the live settings and the other states', 'node', ['tools/states.test.mjs', 'scratch/builds']);
 console.log('\nAll suites passed.');

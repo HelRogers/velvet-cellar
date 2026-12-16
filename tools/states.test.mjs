@@ -1,8 +1,9 @@
 // Tests for the states the site can be in besides "dossiers launched":
-//   staged                  exactly as committed, no private files supplied
-//   launched-without-files  switched on, but nothing supplied (must fail closed)
-//   rsvp-closed             the RSVP book closed
+//   live                    exactly as committed, with every private file supplied (RSVP closed)
+//   launched-without-files  exactly as committed, but nothing supplied (must fail closed)
+//   staged                  files supplied but the dossiers switched off (must fail closed)
 //   voting-open             The Final Verdict open, pointing at a dummy address
+// The main suite (site.test.mjs) covers the live content with the RSVP book reopened.
 // Usage: node tools/check.mjs builds them all first; or node tools/states.test.mjs scratch/builds
 import puppeteer from 'puppeteer-core';
 import { readFileSync } from 'node:fs';
@@ -42,7 +43,7 @@ const layoutOk = (page) => page.evaluate(() => {
 });
 
 // ---------- The committed settings ----------
-check('as committed: dossiers not yet launched, RSVP unchanged (open), voting and gallery sealed with no links', SITE.dossiers.launched === false && SITE.rsvp.open === true && SITE.rsvp.connected === true && SITE.voting.active === false && SITE.voting.formUrl === '' && SITE.gallery.active === false && SITE.gallery.albumUrl === '');
+check('as committed: dossiers launched, RSVP closed (form still connected), voting and gallery sealed with no links', SITE.dossiers.launched === true && SITE.rsvp.open === false && SITE.rsvp.connected === true && SITE.voting.active === false && SITE.voting.formUrl === '' && SITE.gallery.active === false && SITE.gallery.albumUrl === '');
 
 // ---------- Staged, and launched without files: both fail closed ----------
 for (const build of ['staged', 'launched-without-files']) {
@@ -59,15 +60,15 @@ for (const build of ['staged', 'launched-without-files']) {
 }
 
 // ---------- RSVP closed ----------
-for (const [width, height] of [[390, 760], [1440, 900]]) {
-  const { server, page, errors, html, close } = await open('rsvp-closed', { width, height });
+for (const [width, height] of [[360, 740], [390, 760], [768, 1024], [1024, 768], [1440, 900]]) {
+  const { server, page, errors, html, close } = await open('live', { width, height, privateFile: 'scratch/sample-private.json' });
   await page.evaluate(() => document.querySelector('#particulars').scrollIntoView({ behavior: 'instant' }));
   await sleep(500);
   const text = await pageText(page);
   const state = await page.evaluate(() => ({ openers: document.querySelectorAll('[data-rsvp-open], .nav-rsvp, .nav-menu-rsvp, .reserve').length, dialog: document.querySelectorAll('[data-rsvp-dialog], [data-rsvp-form]').length, closed: document.querySelector('[data-rsvp-closed]')?.textContent.replace(/\s+/g, ' ').trim() ?? '', rows: [...document.querySelectorAll('.particulars dt')].map((dt) => dt.textContent.trim()).join('|'), form: (() => { const f = document.querySelector('form[name="rsvp"]'); return f ? { hidden: f.hidden, fields: [...f.querySelectorAll('[name]')].map((el) => el.name).join(), shown: f.getBoundingClientRect().height } : null; })(), google: [...document.querySelectorAll('.desk-tools a')].find((a) => /google/.test(a.href))?.href ?? '' }));
   check(`RSVP closed (${width}px): no RSVP button remains in the bar, the menu, the particulars or a notice`, state.openers === 0 && state.dialog === 0, JSON.stringify(state));
   check(`RSVP closed (${width}px): the hosts’ late-changes line is shown instead`, state.closed.includes(WORDING.lateChanges) && /guest list is now closed/.test(state.closed));
-  check(`RSVP closed (${width}px): the reply-by date is gone from the page and the calendar entries`, !/Kindly respond|28th November|Reserve your place/i.test(text) && state.rows === 'The Occasion|The Date|The Hour|The Establishment|The Attire' && !/respond/i.test(decodeURIComponent(state.google)) && !/respond/i.test(readFileSync(join(root, 'rsvp-closed', 'the-velvet-cellar.ics'), 'utf8')));
+  check(`RSVP closed (${width}px): the reply-by date is gone from the page and the calendar entries`, !/Kindly respond|28th November|Reserve your place/i.test(text) && state.rows === 'The Occasion|The Date|The Hour|The Establishment|The Attire' && !/respond/i.test(decodeURIComponent(state.google)) && !/respond/i.test(readFileSync(join(root, 'live', 'the-velvet-cellar.ics'), 'utf8')));
   check(`RSVP closed (${width}px): the form stays registered with Netlify (out of sight), so past replies are kept`, state.form && state.form.hidden && state.form.shown === 0 && state.form.fields === 'form-name,bot-field,name,attending,message' && /<form[^>]*name="rsvp"[^>]*data-netlify="true"/.test(html));
   if (width < 600) {
     await page.click('[data-nav-open]');
@@ -79,6 +80,11 @@ for (const [width, height] of [[390, 760], [1440, 900]]) {
   }
   check(`RSVP closed (${width}px): the invitation correction, dossiers and noticeboard are unaffected`, (await page.evaluate(() => document.querySelectorAll('#invitation-update').length === 1 && document.querySelectorAll('[data-private]').length === 24 && document.querySelectorAll('.notice').length === 2)));
   check(`RSVP closed (${width}px): layout holds, no sideways scroll`, await layoutOk(page));
+  check(`RSVP closed (${width}px): every control is at least 44px to touch`, await page.evaluate(() => [...document.querySelectorAll('main a, main button, main summary, .site-footer a')].filter((el) => { if (el.closest('dialog, [hidden], .threshold')) return false; const r = el.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).length === 0));
+  await page.evaluate(() => (location.hash = '#dossier-kitty-adams'));
+  await page.waitForFunction(() => document.querySelectorAll('#dossier-kitty-adams .rw').length > 0, { timeout: 4000 }).catch(() => {});
+  await page.evaluate(() => { document.querySelector('#dossier-kitty-adams [data-private-confirm]').click(); document.querySelector('#dossier-kitty-adams [data-private-gate]').requestSubmit(); });
+  check(`live settings (${width}px): a dossier still opens and unredacts`, await page.waitForFunction(() => document.querySelector('#dossier-kitty-adams [data-private]').dataset.state === 'revealed' && document.querySelectorAll('#dossier-kitty-adams .private-list--rounds li').length === 6, { timeout: 8000 }).then(() => true, () => false));
   check(`RSVP closed (${width}px): nothing was sent, and there are no script errors`, server.posts.length === 0 && errors.length === 0, errors.join(' | '));
   await close();
 }
@@ -93,7 +99,7 @@ for (const [width, height] of [[390, 760], [1440, 900]]) {
   check('voting open: no script errors', errors.length === 0, errors.join(' | '));
   await close();
   // And the build guests would get has no trace of it.
-  for (const build of ['ready', 'staged', 'rsvp-closed']) {
+  for (const build of ['live', 'staged', 'rsvp-open']) {
     const html = readFileSync(join(root, build, 'index.html'), 'utf8');
     check(`${build}: voting is sealed and the dummy address is nowhere in the page`, !html.includes('example.org') && !/forms\.gle|docs\.google\.com\/forms/.test(html) && /Verdict Remains Sealed/i.test(html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')) && !/Cast your vote/.test(html));
   }

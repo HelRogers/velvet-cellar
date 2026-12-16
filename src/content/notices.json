@@ -3,13 +3,13 @@
   "notices": [
     {
       "title": "Your file is ready",
-      "date": "2026-12-17",
-      "body": "Doors open at seven on Friday. Before you arrive, find your portrait in the Confidential Archives. Your file tells you who you know, what you want and what to expect in each round.\n\nWe’ll give you your pocket booklet at the door. Keep it closed until the game begins at eight.",
+      "date": "2026-12-16",
+      "body": "Doors open at seven on Friday. Before you arrive, find your character dossier in the Confidential Archives. Your file tells you who you know, what you want and what to expect in each round.\n\nWe’ll give you your pocket booklet at the door. Keep it closed until the game begins at eight.",
       "closing": "Read your own file. Be suspicious of everyone else.",
       "style": "telegram",
       "important": true,
       "link": {
-        "label": "Find your portrait",
+        "label": "Find your character dossier",
         "url": "#archives"
       },
       "image": null,

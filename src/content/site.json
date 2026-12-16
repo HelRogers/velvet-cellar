@@ -22,14 +22,14 @@
     "_about": "'open' controls whether guests can still reply. While true the RSVP buttons and slip work as before. Set to false to close the book: the buttons are replaced by the hosts' late-changes line, and the form stays registered with Netlify so past replies are kept.",
     "connected": true,
     "formName": "rsvp",
-    "open": true
+    "open": false
   },
   "countdown": {
     "visible": true
   },
   "dossiers": {
     "_about": "'launched' switches on the private files in the Confidential Archives, the invitation correction and the staged noticeboard telegram. It only takes effect when every guest's private file has been supplied outside Git (docs/PRIVATE-FILES.md); otherwise the site fails closed and shows none of them.",
-    "launched": false
+    "launched": true
   },
   "playlists": {
     "_about": "The two Spotify playlists. Each button opens its 'url' in Spotify; nothing plays on the site. 'note' is an optional line shown under the button. Guests add songs to After Hours through the collaboration invitation the host shares in the group chat (those invitations expire after seven days, so they are never placed on the site).",
@@ -41,7 +41,7 @@
     "afterHours": {
       "url": "https://open.spotify.com/playlist/1t5P9HNkWKBWzx1d1JBhVt",
       "action": "Listen to After Hours",
-      "note": "With the culprit unmasked, expect poker, flowing drinks and a little debauchery in every room of the house. Add your favourite party tracks using the Spotify collaboration invitation shared in our group chat."
+      "note": "With the culprit unmasked, expect poker, flowing drinks and a little debauchery in most rooms of the house. Add your favourite party tracks using the Spotify collaboration invitation shared in our group chat."
     }
   },
   "voting": {
