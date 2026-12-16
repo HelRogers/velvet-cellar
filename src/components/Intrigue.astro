@@ -4,47 +4,19 @@
  * have never played one. Six steps pinned along a red thread, then the house rules.
  * No evidence, solutions or character secrets appear here.
  */
+import wording from '../content/wording.json';
 import Display from './Display.astro';
 
-const steps = [
-  {
-    numeral: 'I',
-    title: 'Assume your identity',
-    text: 'Every guest will receive their own fictional character, complete with a name, occupation, personality and personal background.',
-  },
-  {
-    numeral: 'II',
-    title: 'Receive your confidential instructions',
-    text: 'Before the event, you will receive your individual character booklet. It contains important information, secrets, personal objectives, relationships and instructions for the different stages of the evening.',
-  },
-  {
-    numeral: 'III',
-    title: 'Mingle amongst suspects',
-    text: 'Throughout the party you will talk to the other guests in character: asking questions, exchanging information, making alliances and investigating suspicious behaviour.',
-  },
-  {
-    numeral: 'IV',
-    title: 'Follow the evidence',
-    text: 'As the evening progresses you will discover physical evidence, investigate clues, solve puzzles or coded messages where they arise, and piece together what happened.',
-  },
-  {
-    numeral: 'V',
-    title: 'Complete your objectives',
-    text: 'Each guest has their own tasks to accomplish during the guided rounds. Your booklet explains what you need to do and when.',
-  },
-  {
-    numeral: 'VI',
-    title: 'Deliver your verdict',
-    text: 'At the end of the investigation, guests make their accusations, cast their votes and discover the truth behind the murder.',
-  },
-];
+// The introduction and the six steps are the hosts' wording (src/content/wording.json). The steps explain
+// how the evening works; they are not the six rounds of the game.
+const { intro, steps, houseRule } = wording;
 
 // The house rules are the hosts' own, written like the notice behind a pub bar. They are meant to be
 // funny and must not repeat the questions and answers further down the page.
 const rules = [
   'Stay in character for as long as you can manage. Slipping is forgiven; not trying is not.',
   'Yes, this is more involved than an ordinary party. That is the fun of it, so throw yourself in and try to solve the murder.',
-  'No smoking in the house. If you must, hang your head a long way out of the window.',
+  houseRule,
   'No lingering in the street. There may be a murderer about or, worse, very angry neighbours.',
   'No cheating at poker, unless you can get away with it. Anyone caught hands their winnings to the birthday girl and boy.',
   'Mind the stairs and do not lean off the balcony. One murder is quite enough for the evening.',
@@ -65,10 +37,7 @@ const star = Array.from({ length: 10 }, (_, i) => {
   <div class="wrap">
     <header class="intrigue-head">
       <Display as="h2" id="intrigue-title" class="section-title" text="An Evening of Intrigue" />
-      <p class="section-lede">
-        An invitation to The Velvet Cellar comes with more than a dress code. Each guest will assume a character, harbour
-        their own secrets and become part of a mystery that unfolds throughout the evening.
-      </p>
+      <p class="section-lede">{intro}</p>
     </header>
 
     <ol class="thread" role="list">

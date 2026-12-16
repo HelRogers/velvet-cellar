@@ -263,7 +263,8 @@ function initArchives() {
   const empty = one('[data-archive-empty]')!;
 
   search.addEventListener('input', () => {
-    const query = search.value.trim().toLowerCase();
+    // Quotation marks and full stops are ignored, so “O'Hara”, “O’Hara” and “St James” all find their file.
+    const query = search.value.trim().toLowerCase().replace(/[“”"‘’'.]/g, '');
     let found = 0;
     items.forEach((item) => {
       const match = !query || (item.dataset.search ?? '').includes(query);
@@ -290,6 +291,11 @@ function initDossiers() {
   const sync = () => {
     const id = decodeURIComponent(location.hash.slice(1));
     const target = root.dataset.invite === 'opened' ? dossiers.find((dossier) => dossier.id === id) : undefined;
+    // A link to a file that is no longer in the register (a retired or mistyped address) lands on the register itself.
+    if (!target && id.startsWith('dossier-') && !dossiers.some((dossier) => dossier.id === id)) {
+      history.replaceState(null, '', '#archives');
+      if (root.dataset.invite === 'opened') one('#archives')?.scrollIntoView({ behavior: 'instant' });
+    }
     dossiers.forEach((dossier) => (dossier.hidden = dossier !== target));
     backdrop.forEach((el) => (el.inert = Boolean(target)));
     // Every dossier opens redacted; leaving one reseals it.

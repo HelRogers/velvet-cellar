@@ -690,3 +690,51 @@ html[data-invite='opening'] .viewer-controls {
 .lightbox-scroll img.is-swapping {
   opacity: 0;
 }
+
+/* ---------- A correction to the printed invitation ----------
+   The artwork is shown untouched; where it is out of date, the hosts' correction
+   sits beside it as real text, and is read out with the card's description. */
+.viewer-update {
+  max-width: 24rem;
+  padding: 0.6rem 0.85rem 0.65rem;
+  border: 1px solid rgb(220 196 143 / 0.55);
+  background: rgb(22 8 13 / 0.55);
+  color: var(--ivory);
+  font-size: 1rem;
+  line-height: 1.35;
+  text-align: left;
+  text-wrap: pretty;
+}
+.viewer-update .typed {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: var(--gold-bright);
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+}
+/* Room for the note, so the card and its controls still fit one screen. */
+.threshold:has(.viewer-update) {
+  --chrome: 19.5rem;
+}
+@media (min-width: 48em) {
+  .threshold:has(.viewer-update) {
+    --chrome: 23.5rem;
+  }
+}
+@media (min-width: 40em) and (min-aspect-ratio: 5 / 4) {
+  .threshold:has(.viewer-update) {
+    --chrome: 6rem;
+  }
+  .viewer-update {
+    margin-bottom: 0.3rem;
+  }
+}
+@media (max-height: 30em) and (min-aspect-ratio: 3 / 2) {
+  /* phones on their side: the same correction is repeated with the evening's particulars */
+  .threshold:has(.viewer-update) {
+    --chrome: 2.5rem;
+  }
+  .viewer-update {
+    display: none;
+  }
+}

@@ -19,11 +19,17 @@
     "backAlt": "Back of the invitation. You are invited to The Velvet Cellar, 49 Trelawney Road, Redland, for an evening of mystery, music and champagne. Attire: dress to impress in your best 1920s inspired outfit; think flapper dresses, fedoras, suspenders, pearls and cigars. Reply to this email and RSVP by 28th of November so we can confirm your assigned role in the mystery. Additional information: you will receive your character booklet from the host in advance so you can create a perfect costume. Each character has their own secrets, motives and clues. Even the murderer won’t know they are the killer until the end, so anyone could be guilty. Throughout the evening, guided rounds give time to mingle, hunt for clues, solve puzzles and interrogate suspects to piece together the truth."
   },
   "rsvp": {
+    "_about": "'open' controls whether guests can still reply. While true the RSVP buttons and slip work as before. Set to false to close the book: the buttons are replaced by the hosts' late-changes line, and the form stays registered with Netlify so past replies are kept.",
     "connected": true,
-    "formName": "rsvp"
+    "formName": "rsvp",
+    "open": true
   },
   "countdown": {
     "visible": true
+  },
+  "dossiers": {
+    "_about": "'launched' switches on the private files in the Confidential Archives, the invitation correction and the staged noticeboard telegram. It only takes effect when every guest's private file has been supplied outside Git (docs/PRIVATE-FILES.md); otherwise the site fails closed and shows none of them.",
+    "launched": false
   },
   "playlists": {
     "_about": "The two Spotify playlists. Each button opens its 'url' in Spotify; nothing plays on the site. 'note' is an optional line shown under the button. Guests add songs to After Hours through the collaboration invitation the host shares in the group chat (those invitations expire after seven days, so they are never placed on the site).",

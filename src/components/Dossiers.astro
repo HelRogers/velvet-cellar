@@ -6,18 +6,21 @@
  *
  * Each file has three separate parts:
  *   1. The public sheet: identity and the Public Story, in the character's own words.
- *   2. The Private Backstory, redacted until the guest confirms the file is theirs.
- *      The text is not written into the page as readable text (see src/lib/seal.ts),
- *      so it cannot be found by searching, selecting the bars or a screen reader
- *      before the reveal. This is a courtesy barrier agreed with the host, not security.
- *   3. The full character booklet, which stays sealed until the host releases it.
+ *   2. The private file: backstory, what the character wants, who they know and what
+ *      to expect in each round. None of it is in this page or this repository. It is
+ *      fetched, one guest at a time, only when the guest confirms the file is theirs
+ *      (src/scripts/redaction.ts, server/dossier-core.mjs). Until then the section
+ *      holds only blank redaction bars. This is a courtesy barrier agreed with the
+ *      hosts, not security.
+ *   3. A note about the printed pocket booklet, which is handed out at the door.
+ *      Booklets are never published here.
  */
 import data from '../content/guests.json';
+import wording from '../content/wording.json';
 import Display from './Display.astro';
-import { seal } from '../lib/seal';
+import { dossiersReady } from '../lib/state';
 
 const guests = data.guests;
-const fileNumber = (i: number) => `VC-1925-${String(i + 1).padStart(3, '0')}`;
 const portraits = import.meta.glob<{ default: ImageMetadata }>('../assets/portraits/*.{jpg,jpeg,png,webp}', { eager: true });
 const portraitFor = (file: string) => (file ? portraits[`../assets/portraits/${file}`]?.default : undefined);
 // Stage directions in a Public Story, such as [blow a kiss to the crowd], are set apart from the speech.
@@ -26,12 +29,6 @@ const storyParts = (story: string) =>
     .split(/(\[[^\]]+\])/)
     .filter(Boolean)
     .map((part) => ({ text: part, direction: part.startsWith('[') }));
-// What the redacted section holds: the backstory, and the original role where the public one was shortened.
-const sealedFor = (guest: (typeof guests)[number]) =>
-  seal(
-    JSON.stringify({ role: guest.occupation !== guest.publicRole ? guest.occupation : '', text: guest.privateBackstory }),
-    guest.slug,
-  );
 // A fingerprint: nested, slightly irregular loops.
 const whorls = Array.from({ length: 9 }, (_, i) => {
   const r = 8 + i * 6.5;
@@ -40,7 +37,7 @@ const whorls = Array.from({ length: 9 }, (_, i) => {
 ---
 
 {
-  guests.map((guest, i) => {
+  guests.map((guest) => {
     const portrait = portraitFor(guest.portrait);
     return (
       <article class="dossier" id={`dossier-${guest.slug}`} data-dossier aria-labelledby={`dossier-title-${guest.slug}`} hidden>
@@ -51,7 +48,7 @@ const whorls = Array.from({ length: 9 }, (_, i) => {
             </svg>
             Return to the register
           </a>
-          <span class="typed dossier-ref"><span class="dossier-ref-prefix">File No. </span>{fileNumber(i)}</span>
+          <span class="typed dossier-ref" aria-hidden="true">Confidential</span>
         </div>
 
         <div class="dossier-folder">
@@ -91,7 +88,7 @@ const whorls = Array.from({ length: 9 }, (_, i) => {
                   </div>
                   <div>
                     <dt class="typed">Status</dt>
-                    <dd>{guest.booklet === 'released' ? 'Dossier available' : 'Identity revealed'}</dd>
+                    <dd>{dossiersReady ? wording.dossierStatus : 'Identity revealed'}</dd>
                   </div>
                 </dl>
               </div>
@@ -118,67 +115,70 @@ const whorls = Array.from({ length: 9 }, (_, i) => {
             </svg>
           </div>
 
-          {guest.privateBackstory && (
+          {dossiersReady ? (
             <section
               class="dossier-private"
               aria-labelledby={`private-title-${guest.slug}`}
               data-private
               data-state="redacted"
               data-key={guest.slug}
-              data-sealed={sealedFor(guest)}
+              data-labels={JSON.stringify(wording.privateLabels)}
             >
               <span class="stamp stamp--large stamp--secret typed" aria-hidden="true">Top Secret</span>
               <div class="private-head" tabindex="-1" data-private-focus>
                 <p class="typed dossier-label">Classified. Recipient: {guest.guest}</p>
-                <Display as="h3" id={`private-title-${guest.slug}`} class="private-title" text="Private Backstory" />
+                <Display as="h3" id={`private-title-${guest.slug}`} class="private-title" text="Private File" />
               </div>
               <p class="sr-only" data-private-note>
-                This part of the file is redacted. Confirm below that the dossier is yours to reveal it.
+                This part of the file is redacted. It holds your private backstory, what you want, who you know and
+                what to expect in each round. Confirm below that the file is yours to reveal it.
               </p>
 
               <div class="private-body" data-private-body aria-hidden="true" />
               <noscript>
-                <p class="placeholder-text typed">[ Revealing a private backstory needs JavaScript to be switched on in your browser. ]</p>
+                <p class="placeholder-text typed">[ Revealing a private file needs JavaScript to be switched on in your browser. ]</p>
               </noscript>
 
               <form class="private-gate" data-private-gate novalidate>
                 <p class="typed gate-title">For your eyes only</p>
                 <p>
-                  The information concealed within this dossier is strictly confidential. Reading another guest’s private
-                  backstory could compromise the investigation and spoil the mystery for everyone.
+                  The information concealed within this file is strictly confidential. Reading another guest’s private
+                  file could compromise the investigation and spoil the mystery for everyone.
                 </p>
                 <p>Please only proceed if this is your assigned character.</p>
                 <label class="gate-check">
                   <input type="checkbox" name="recipient" data-private-confirm aria-describedby={`gate-error-${guest.slug}`} />
-                  <span>I confirm that I am the intended recipient of this dossier.</span>
+                  <span>{wording.confirmation}</span>
                 </label>
                 <p class="gate-error" id={`gate-error-${guest.slug}`} role="alert" data-private-error hidden>
-                  Tick the box to confirm this dossier is yours before unredacting it.
+                  Tick the box to confirm this file is yours before unredacting it.
                 </p>
-                <button class="btn btn--ink" type="submit">Unredact confidential information</button>
+                <button class="btn btn--ink" type="submit" data-private-submit>Unredact confidential information</button>
               </form>
 
               <div class="private-after" data-private-after hidden>
-                <p>This dossier is open. Reseal it once you have finished reading.</p>
+                <p>This file is open. Reseal it once you have finished reading.</p>
                 <button class="btn btn--paper" type="button" data-private-reseal>Reseal this dossier</button>
               </div>
               <p class="sr-only" role="status" aria-live="polite" data-private-status />
             </section>
+          ) : (
+            <section class="dossier-private dossier-private--pending" aria-labelledby={`private-title-${guest.slug}`}>
+              <span class="stamp stamp--large stamp--secret typed" aria-hidden="true">Top Secret</span>
+              <div class="private-head">
+                <p class="typed dossier-label">Classified. Recipient: {guest.guest}</p>
+                <Display as="h3" id={`private-title-${guest.slug}`} class="private-title" text="Private File" />
+              </div>
+              <div class="private-body" aria-hidden="true" />
+              <p class="private-pending">The rest of this file is still being prepared. It will be opened here before the night.</p>
+            </section>
           )}
 
-          <section class="dossier-sealed" aria-labelledby={`sealed-title-${guest.slug}`}>
+          <section class="dossier-sealed dossier-booklet" aria-labelledby={`booklet-title-${guest.slug}`}>
             <svg class="sealed-wax" viewBox="0 0 200 200" aria-hidden="true" focusable="false"><use href="#vc-seal"></use></svg>
             <div>
-              <p class="typed sealed-label">Character booklet</p>
-              <Display as="h3" id={`sealed-title-${guest.slug}`} class="sealed-title" text="Further Correspondence Sealed" />
-              <p>Your identity has been revealed. However, certain matters remain confidential.</p>
-              <p>
-                Your full character booklet, with further confidential instructions for the evening, will be released here
-                before The Velvet Cellar opens its doors.
-              </p>
-              <p class="redactions" aria-hidden="true">
-                <span style="width:78%" /><span style="width:92%" /><span style="width:54%" />
-              </p>
+              <h3 class="typed sealed-label" id={`booklet-title-${guest.slug}`}>Your pocket booklet</h3>
+              <p class="booklet-note">{wording.dossierFooter}</p>
             </div>
           </section>
         </div>

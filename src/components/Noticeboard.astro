@@ -8,6 +8,7 @@
 import site from '../content/site.json';
 import data from '../content/notices.json';
 import Display from './Display.astro';
+import { dossiersReady } from '../lib/state';
 
 const formatDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/London' });
 type Notice = {
@@ -19,10 +20,12 @@ type Notice = {
   important: boolean;
   link: { label: string; url: string; opensRsvp?: boolean } | null;
   published: boolean;
+  /** Staged: shown only once the dossiers are launched and every private file is in place. */
+  publishWithDossiers?: boolean;
   specimen?: boolean;
 };
 const notices = (data.notices as Notice[])
-  .filter((notice) => notice.published && (!notice.specimen || site.showSpecimens))
+  .filter((notice) => (notice.published || (notice.publishWithDossiers && dossiersReady)) && (!notice.specimen || site.showSpecimens))
   .sort((a, b) => b.date.localeCompare(a.date));
 const paragraphs = (text: string) => text.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean);
 const real = notices.filter((notice) => !notice.specimen);

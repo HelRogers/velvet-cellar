@@ -1,16 +1,17 @@
 {
   "name": "velvet-cellar",
   "type": "module",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "check": "astro build && node tools/interactions.mjs dist && node tools/site.test.mjs dist",
-    "shots": "node tools/shots.mjs dist scratch/shots",
+    "check": "node tools/check.mjs",
+    "shots": "node tools/review-shots.mjs dist shots/review",
     "preview:pack": "node tools/make_preview.mjs",
     "textures": "python3 tools/make_textures.py",
-    "deploy:pack": "node tools/make_deploy.mjs"
+    "deploy:pack": "node tools/make_deploy.mjs",
+    "serve": "node tools/serve.mjs dist 4321"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.0",

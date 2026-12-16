@@ -5,6 +5,7 @@
  */
 import type { APIRoute } from 'astro';
 import site from '../content/site.json';
+import { rsvpOpen } from '../lib/state';
 
 const escape = (text: string) => text.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
 
@@ -24,7 +25,7 @@ export const GET: APIRoute = () => {
     ...(event.endsAt ? [`DTEND:${String(event.endsAt).replace(/[-:]/g, '')}`] : []),
     `SUMMARY:${escape(`${event.venue}: ${event.occasion}`)}`,
     `LOCATION:${escape(event.address)}`,
-    `DESCRIPTION:${escape(`${event.attire}. Kindly respond by ${event.rsvpBy}.`)}`,
+    `DESCRIPTION:${escape(rsvpOpen ? `${event.attire}. Kindly respond by ${event.rsvpBy}.` : `${event.attire}.`)}`,
     'END:VEVENT',
     'END:VCALENDAR',
   ];

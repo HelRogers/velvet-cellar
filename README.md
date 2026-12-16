@@ -7,22 +7,22 @@ The approved specification is kept in `docs/specification/`. Read it before chan
 
 ## Status
 
-| Checkpoint | Scope | State |
-| --- | --- | --- |
-| 1 | Methodology and architecture | Approved 24 Nov 2026 |
-| 2 | Visual design system, sealed-envelope opening, invitation viewer | Approved 24 Nov 2026 (tag `checkpoint-2-approved`) |
-| 3 | Full homepage framework, example dossier | Approved 24 Nov 2026 with a more prominent RSVP (tag `checkpoint-3-approved`) |
-| 4 | Launch content | In progress (24 Nov 2026). Done: 27 dossiers with Public Story and redacted Private Backstory, 27 portraits, three mood boards (The Velvet Cellar, the Gentlemen, the Ladies), two noticeboard notices. Still to come from the host: the two playlists, practical information and any extra questions. |
-| 5 | Production launch (Release One) | Not started |
+Live at `https://the-velvet-cellar.netlify.app` since 24 November 2026 (Release One,
+version 0.6.0). Netlify builds the `main` branch automatically.
 
-Nothing has been deployed to Netlify. The Netlify project `the-velvet-cellar` exists and is empty.
-The site is deployed by manual upload for now: see `docs/DEPLOYING.md`.
+| Release | Scope | State |
+| --- | --- | --- |
+| One | Invitation, particulars, RSVP, register, mood boards, radio, noticeboard, questions | Live (0.6.0) |
+| Dossier release | 24 players, expanded online dossiers, simplified instructions, new questions and notices. Printed pocket booklets are handed out on the night instead of being published. | Built on `develop` (0.7.0), awaiting the hosts' approval. See `docs/PRIVATE-FILES.md`. |
+| On the night | Voting (The Final Verdict) | Built and sealed. Opened only on the hosts' instruction. |
+| Afterwards | Photo gallery (A Night to Remember) | Built and sealed. |
 
 ## Absolute rules
 
 1. **No spoilers.** The murder mystery kit, its solution, the final narration and private
    character material never enter this repository, the hosting storage or any preview.
-   Character booklets are delivered as opaque files; nobody building the site reads them.
+   Private character files are supplied outside Git and never committed (`docs/PRIVATE-FILES.md`).
+   Printed booklets are handed out on the night and are never published.
 2. **Nothing invented.** Guest names, character text, mood board images, links and party
    arrangements come only from the host.
 3. **Nothing published or paid for without the host's explicit approval.**
@@ -34,8 +34,9 @@ The site is deployed by manual upload for now: see `docs/DEPLOYING.md`.
 npm install
 npm run dev            # local development server
 npm run build          # static site in dist/
-npm run check          # build, then every test: invitation and homepage
-npm run shots          # screenshots at the brief's representative sizes (scratch/shots)
+npm run check          # build every state of the site and run every test (sample private files only)
+npm run shots          # spoiler-free review screenshots (shots/review), after a build
+npm run serve          # serve dist/ locally; set VELVET_PRIVATE_FILE to read real private files
 npm run preview:pack   # package dist/ as a private review copy in preview/
 npm run deploy:pack    # package dist/ as a ZIP to upload to Netlify by hand
 node tools/preview.test.mjs   # check that review copy
@@ -45,12 +46,12 @@ The tests use the Chrome already installed on the machine (`/usr/bin/google-chro
 
 ## Branches and publishing
 
-- `main` holds approved work only. `develop` is where work happens.
-- Each approved checkpoint is tagged (`checkpoint-2-approved`, `checkpoint-3-approved`),
-  so any approved version can be restored with `git checkout <tag>`.
-- No GitHub repository is connected yet. The history travels between sessions as a git
-  bundle inside each source ZIP (`git clone velvet-cellar.bundle velvet-cellar`).
-- Nothing reaches guests unless the host uploads it and makes the project public.
+- `main` is the live site. Netlify rebuilds it on every push. Nothing is merged into
+  `main` without the hosts' explicit approval.
+- `develop` is where work happens. It is previewed locally and in a private review copy.
+- Restore points for each approved checkpoint are kept as `restore/…` branches.
+- The repository is public. Never commit private character material, the murder mystery
+  kit, booklets, clues, the narration or the solution.
 
 ## Where things live
 
@@ -66,7 +67,8 @@ The tests use the Chrome already installed on the machine (`/usr/bin/google-chro
 | Access gate (parked, not deployed) | `parked/access-gate/` |
 | How the site is deployed | `docs/DEPLOYING.md` |
 | Material textures and how they are made | `src/assets/textures/`, `tools/make_textures.py` |
-| Tests | `tools/interactions.mjs`, `tools/site.test.mjs`, `tools/preview.test.mjs` |
+| Private files: how they are kept out of the site and the repository | `docs/PRIVATE-FILES.md`, `server/dossier-core.mjs`, `netlify/functions/dossier.mjs` |
+| Tests | `tools/check.mjs` runs them all: `core.test.mjs`, `interactions.mjs`, `site.test.mjs`, `states.test.mjs`. `preview.test.mjs` checks the review copy. |
 | Architecture, hosting and security | `docs/ARCHITECTURE.md` |
 
 To replace the invitation artwork, save the new files over

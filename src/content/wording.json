@@ -1,0 +1,50 @@
+{
+  "_about": "Wording supplied by the hosts on 16 December 2026 for the dossier release: the invitation correction, the dossier and register labels, the six steps of An Evening of Intrigue, the garden house rule, the practical note and the closed-RSVP line.",
+  "invitationUpdate": "One change to your invitation. Your dossier is ready to read online. We’ll hand you your full pocket booklet at the door on Friday.",
+  "archivesStatus": "Dossier ready. Booklet on arrival.",
+  "dossierStatus": "Dossier ready",
+  "dossierFooter": "Your pocket booklet will be waiting at the door. Inside you’ll find your tasks, suggested lines and space for notes. Keep it closed until we start.",
+  "houseRule": "If you smoke, please use the garden through the downstairs kitchen.",
+  "steps": [
+    {
+      "numeral": "I",
+      "title": "Find your portrait",
+      "text": "Before Friday, open your own file in the Confidential Archives. Read your story, what you want and who you know. There’s nothing to memorise."
+    },
+    {
+      "numeral": "II",
+      "title": "Meet the room",
+      "text": "Pick up your pocket booklet and pen at the door. When we begin, read just your public introduction aloud. Keep the rest to yourself."
+    },
+    {
+      "numeral": "III",
+      "title": "Follow your leads",
+      "text": "We’ll tell you when to turn the page. Check who you need to speak to, open any packets marked for that round and jot down what you learn. Leave shared clues where you find them."
+    },
+    {
+      "numeral": "IV",
+      "title": "Join the round table",
+      "text": "After each investigation we’ll come back together. Share what you’ve learnt, question someone’s account or defend your own. Nobody gets eliminated."
+    },
+    {
+      "numeral": "V",
+      "title": "Make your case",
+      "text": "At the final round table, tell us who you suspect and why if you’d like to. Give them a chance to answer."
+    },
+    {
+      "numeral": "VI",
+      "title": "Deliver your verdict",
+      "text": "Keep phones tucked away until we invite you to vote. Choose your suspect and three award winners. Then it’s time for the reveal and a toast."
+    }
+  ],
+  "intro": "You’re a guest at The Velvet Cellar. You might need a quiet word with someone, a closer look at a clue or a chance to tell the whole room what you saw. Everyone has a different part to play. Your booklet will tell you what to do as the story unfolds.",
+  "practical": "Join us from 7 pm on Friday 18 December. The mystery starts at 8 pm, with dancing afterwards. We’ll have drinks and a selection of food to snack on throughout the evening. Have dinner beforehand if you like and bring whatever you’d like to drink.",
+  "privateLabels": [
+    "Private backstory",
+    "What you want",
+    "Who you know",
+    "What to expect"
+  ],
+  "lateChanges": "If your plans change, please message Carys or Tom directly.",
+  "confirmation": "I’m opening my own file. I’ll keep what I read to myself."
+}

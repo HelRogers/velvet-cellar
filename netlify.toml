@@ -1,10 +1,10 @@
 # Netlify configuration for The Velvet Cellar.
 #
-# The site is currently deployed by manual upload of the built folder (see
-# docs/DEPLOYING.md), so this file is not read yet. It is here so that connecting a
-# GitHub repository later needs no changes: Netlify will build the same folder.
-#
-# Response headers live in public/_headers, which works for both kinds of deploy.
+# Netlify builds the main branch of the GitHub repository automatically.
+# Response headers for the static site live in public/_headers.
+# The one function (netlify/functions/dossier.mjs) hands a guest their private
+# file when they confirm a dossier is theirs. The files themselves are supplied
+# outside Git: see docs/PRIVATE-FILES.md.
 
 [build]
   command = "npm run build"
@@ -12,3 +12,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"

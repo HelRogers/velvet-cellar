@@ -2,6 +2,25 @@
 
 Approved by the host on 24 November 2026 (Checkpoint 1). Items marked *planned* are not built yet.
 
+## Decisions revised by the hosts, 16 December 2026
+
+These replace anything below that says otherwise.
+
+- **24 players.** Three files were retired; their old addresses land on the register.
+- **No booklets online.** The advance booklet release is cancelled. Printed pocket booklets
+  are handed out at the door. No booklet, evidence, script, outcome or game-night dialogue
+  belongs on the site.
+- **Expanded dossiers instead.** Each dossier's private file holds the private backstory,
+  objectives, relationships and six round previews. It is supplied outside Git and sent one
+  file at a time on confirmation. See `docs/PRIVATE-FILES.md`. Still trust-based, still
+  never described as security.
+- **The site is deployed from GitHub** (`main`), so serverless functions are available.
+  One is used: `netlify/functions/dossier.mjs`.
+- **The Verdict is always in the navigation.** Voting itself stays sealed until the hosts
+  give the word; opening it needs a rebuild. No automatic release by the clock.
+- **No host administration page.**
+- **The repository is public** by the hosts' choice.
+
 ## Decisions revised by the host, 24 November 2026 (afternoon)
 
 These replace anything below that says otherwise.
@@ -98,7 +117,7 @@ reads responses in the Netlify dashboard or by email notification. No account fo
 no public list of replies. The page shows a confirmation only when Netlify accepts the
 submission; in the private preview it says that nothing was sent.
 
-## Character booklets (*planned*, Release Two)
+## Character booklets (superseded on 16 December 2026: see the top of this file)
 
 - Individual PDFs only, stored in **Netlify Blobs** (private storage), never in the
   repository and never in the public site files.

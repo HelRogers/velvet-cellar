@@ -7,9 +7,10 @@
  */
 import site from '../content/site.json';
 import Display from './Display.astro';
+import { voting } from '../lib/state';
 
-const { voting, gallery } = site;
-const votingOpen = voting.active && Boolean(voting.formUrl);
+const { gallery } = site;
+const votingOpen = voting.open;
 const galleryOpen = gallery.active && Boolean(gallery.albumUrl);
 ---
 
@@ -35,6 +36,7 @@ const galleryOpen = gallery.active && Boolean(gallery.albumUrl);
           <div class="sealed-copy">
             <Display as="h2" id="verdict-title" class="sealed-heading" text="The Verdict Remains Sealed" />
             <p>Voting will open when the investigation draws to a close.</p>
+            <p>Keep phones tucked away until we invite you to vote.</p>
           </div>
         )
       }

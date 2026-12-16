@@ -457,18 +457,94 @@ html[data-view='dossier'] body {
   margin: 0 0 1em;
   text-wrap: wrap;
 }
-.private-role {
+/* The fuller occupation, where the public one is shortened: shown to the guest only. */
+.private-role-line {
+  margin: 0 0 1.5em;
   line-height: 1.9;
 }
-.private-role-label {
+.private-role .private-lead {
   margin-right: 0.35em;
   color: #5d4118;
+  font-family: var(--font-type);
   font-size: 0.76rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
-/* Before the bars are measured (or without JavaScript): a plain redacted block. */
+/* The four parts of the file, under the hosts' headings. */
+.private-group + .private-group {
+  margin-top: 1.9em;
+}
+.private-heading {
+  margin: 0 0 0.75em;
+  padding-bottom: 0.45em;
+  border-bottom: 2px dotted rgb(73 5 24 / 0.35);
+  color: var(--burgundy);
+  font-size: 0.86rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+}
+.private-list {
+  display: grid;
+  gap: 0.85em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.private-list li {
+  position: relative;
+  padding-left: 1.35em;
+  text-wrap: wrap;
+}
+.private-list li::before {
+  content: '';
+  position: absolute;
+  left: 0.15em;
+  top: 0.62em;
+  width: 0.42em;
+  height: 0.42em;
+  background: var(--burgundy);
+  transform: rotate(45deg);
+}
+/* Who you know and what to expect: a name or a round on its own line, then the detail. */
+.private-list--who .private-lead,
+.private-list--rounds .private-lead {
+  display: block;
+  color: var(--burgundy);
+  font-weight: 600;
+}
+.private-list--rounds .private-lead {
+  font-family: var(--font-type);
+  font-size: 0.8rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.9;
+}
+.private-list--rounds {
+  gap: 1.05em;
+}
+.private-list--rounds li {
+  padding-left: 0;
+  padding-top: 0.85em;
+  border-top: 1px solid rgb(73 5 24 / 0.18);
+}
+.private-list--rounds li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.private-list--rounds li::before {
+  content: none;
+}
+/* Before the bars are drawn (or without JavaScript): a plain redacted block. */
 .private-body:empty {
   min-height: 12.96em;
   background: repeating-linear-gradient(180deg, transparent 0 0.3em, var(--redact) 0.3em 1.32em, transparent 1.32em 1.62em);
+}
+/* If the private files are not switched on, the sheet says so plainly and offers nothing to open. */
+.private-pending {
+  max-width: 42rem;
+  margin-top: var(--space-5);
+  font-style: italic;
 }
 
 /* One span per word. Empty, it is a bar the width of its word; filled, the bar covers the word. */
@@ -669,15 +745,16 @@ html[data-view='dossier'] body {
   margin-top: 0.6rem;
   color: var(--text-soft);
 }
-.redactions {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 1.1rem;
+/* The note about the printed pocket booklet, handed out at the door. */
+.dossier-booklet .sealed-label {
+  margin-bottom: 0.55rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
 }
-.redactions span {
-  display: block;
-  height: 0.85rem;
-  background: #12060a;
+.booklet-note {
+  max-width: 34rem;
+  font-size: var(--step-0);
+  text-wrap: pretty;
 }
 @media (min-width: 44em) {
   .dossier-top {

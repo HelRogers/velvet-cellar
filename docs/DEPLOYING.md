@@ -1,4 +1,15 @@
-# Deploying by manual upload
+# Deploying
+
+**Since 24 November 2026 the site is deployed from GitHub.** Netlify rebuilds the `main`
+branch on every push (`netlify.toml`: `npm run build`, publish `dist`, Node 22, functions in
+`netlify/functions`). A change goes live only when it is merged into `main`, which needs the
+hosts' explicit approval. The private files are supplied to Netlify outside Git
+(`docs/PRIVATE-FILES.md`).
+
+The rest of this page describes the earlier manual-upload route. It is kept for reference.
+A manual upload cannot deploy the function that serves the private files.
+
+## Manual upload (earlier route)
 
 While no GitHub repository is connected, the site reaches Netlify as a ZIP of the built
 files, uploaded by the host. Nothing is published unless the host uploads it.

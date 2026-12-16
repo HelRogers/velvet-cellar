@@ -1,15 +1,23 @@
 ---
 /**
  * Section six: The Confidential Archives. The guest register as a drawer of files.
- * Entries come from src/content/guests.json. Until the host supplies the register,
- * the remaining places are shown as clearly marked blanks, never invented names.
+ * Entries come from src/content/guests.json, in the hosts' order. If the register were ever
+ * short, the remaining places would be shown as clearly marked blanks, never invented names.
  */
 import data from '../content/guests.json';
+import wording from '../content/wording.json';
 import Display from './Display.astro';
+import { dossiersReady } from '../lib/state';
 
 const guests = data.guests;
 const blanks = Math.max(0, data.registerSize - guests.length);
-const fileNumber = (i: number) => `VC-1925-${String(i + 1).padStart(3, '0')}`;
+// The search looks at the guest's name, the character's name and any other name the guest goes by.
+// Occupations are deliberately left out, so a withheld role can never be looked up.
+const searchText = (guest: (typeof guests)[number]) =>
+  [guest.guest, guest.character, ...((guest as { aliases?: string[] }).aliases ?? [])]
+    .join(' ')
+    .toLowerCase()
+    .replace(/[“”"‘’'.]/g, '');
 ---
 
 <section class="section archives" id="archives" aria-labelledby="archives-title">
@@ -39,10 +47,10 @@ const fileNumber = (i: number) => `VC-1925-${String(i + 1).padStart(3, '0')}`;
 
     <ul class="files" role="list" data-archive-list>
       {
-        guests.map((guest, i) => (
-          <li class="file" data-archive-item data-search={`${guest.guest} ${guest.character} ${guest.publicRole}`.toLowerCase()}>
+        guests.map((guest) => (
+          <li class="file" data-archive-item data-search={searchText(guest)}>
             <a class="file-card" href={`#dossier-${guest.slug}`}>
-              <span class="file-tab typed">{fileNumber(i)}</span>
+              <span class="file-tab typed" aria-hidden="true">Confidential</span>
               <span class="file-guest">{guest.guest}</span>
               <span class="file-alias">
                 <span class="typed">Known tonight as</span>
@@ -54,17 +62,17 @@ const fileNumber = (i: number) => `VC-1925-${String(i + 1).padStart(3, '0')}`;
                 <span class="file-role file-role--withheld typed">Occupation withheld</span>
               )}
               <span class="file-status typed">
-                {guest.booklet === 'released' ? 'Dossier available' : 'Identity revealed. Booklet sealed.'}
+                {dossiersReady ? wording.archivesStatus : 'Identity revealed'}
               </span>
             </a>
           </li>
         ))
       }
       {
-        Array.from({ length: blanks }, (_, i) => (
+        Array.from({ length: blanks }, () => (
           <li class="file file--blank" data-archive-blank>
             <div class="file-card">
-              <span class="file-tab typed">{fileNumber(guests.length + i)}</span>
+              <span class="file-tab typed" aria-hidden="true">Awaited</span>
               <span class="file-guest file-guest--blank">Name to be supplied</span>
               <span class="file-redacted" aria-hidden="true" />
               <span class="file-redacted file-redacted--short" aria-hidden="true" />

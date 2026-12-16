@@ -1,46 +1,58 @@
 [
   {
-    "question": "Do I need to memorise anything?",
-    "answer": "No. You will have instructions and information in your character booklet, which you can refer to throughout the event."
+    "question": "When should I arrive?",
+    "answer": "Come from 7 pm on Friday 18 December for drinks and photos. Be ready to gather at 7.55 pm. The mystery starts at 8."
   },
   {
-    "question": "How will I know what to wear?",
-    "answer": "Your assigned character and the website’s costume mood boards will help you prepare your 1920s-inspired outfit."
+    "question": "What should I read first?",
+    "answer": "Find your portrait in the Confidential Archives and open your own file. Read your story, what you want and who you know. The six short previews tell you what sort of part you’ll play."
   },
   {
-    "question": "Does my outfit need to be historically accurate?",
-    "answer": "No. The aim is to embrace the general Roaring Twenties aesthetic and your character’s personality."
+    "question": "When do I get my booklet?",
+    "answer": "We’ll give you a pocket booklet and a pen at the door. Keep it closed until we start. You’ll discover your exact tasks and clues as the evening unfolds."
   },
   {
-    "question": "What should I bring?",
-    "answer": "A bottle of whatever you would like to drink on the night. Some drinks will be provided, but probably not enough to last a whole evening of debauchery, as we are staying in."
+    "question": "Do I need to learn any lines?",
+    "answer": "No. Everyone gets a short introduction to read aloud. After that you can use the suggested lines or put things in your own words."
   },
   {
-    "question": "When will I receive my full character booklet?",
-    "answer": "Your initial character identity will be available when the website launches. Your full confidential booklet will be released later through your personal dossier."
+    "question": "Do I have to make a speech?",
+    "answer": "Everyone gets a short introduction. You might also be invited to share something with the room. If we call your character’s name, use the lines in your booklet or your own words. If someone asks you a question, you can answer straight away."
   },
   {
-    "question": "Can I read someone else’s character booklet?",
-    "answer": "Please do not. Each character has private information, and reading someone else’s booklet may spoil the murder mystery."
+    "question": "How does the investigation work?",
+    "answer": "You’ll have three rounds to follow your leads. Each time, take two minutes to read your page. Then you’ve got twenty minutes to speak to people, look for clues and compare stories. Tick off your tasks and jot down what you learn."
+  },
+  {
+    "question": "What happens at a round table?",
+    "answer": "Think The Traitors in a 1920s speakeasy. We’ll come back together after each investigation to swap suspicions, question a story and give people a chance to reply. Keep your secrets until it’s time to share them. Nobody gets eliminated. We vote just once, at the end."
+  },
+  {
+    "question": "What if I miss someone?",
+    "answer": "Ask them for a quick word before the round ends. Try the alternative in your booklet if there is one. If a task says “only if” and it never happens, skip it."
+  },
+  {
+    "question": "Where can I look for clues?",
+    "answer": "Stick to the living room and the two kitchens. Leave shared clues where you found them. Bedrooms, cupboards, drawers and people’s bags are off limits."
+  },
+  {
+    "question": "Can I use my phone?",
+    "answer": "Take photos before the game, then tuck your phone away. When voting opens in Round 5, tap The Verdict on the website or scan the code to open the Google Form. Vote once and keep your choices to yourself."
   },
   {
     "question": "Will I know if I am the murderer?",
     "answer": "No. Even the murderer will not know their identity until the final reveal."
   },
   {
-    "question": "How does the murder mystery work?",
-    "answer": "The evening will involve guided rounds, character objectives, conversations, clues, puzzles where applicable, investigation, accusations and voting."
+    "question": "What should I bring?",
+    "answer": "Bring whatever you’d like to drink. We’ll have some drinks and a selection of food to snack on throughout the evening. Have dinner beforehand if you’d like a full meal."
   },
   {
-    "question": "Do I have to stay in character all evening?",
-    "answer": "Guests are encouraged to embrace their roles during the murder mystery, but the most important thing is to participate and enjoy themselves."
+    "question": "What should I wear?",
+    "answer": "Use your portrait and the costume mood boards as inspiration. Think 1920s glamour. Nobody will be checking the date on your shoes."
   },
   {
-    "question": "What happens after the murder mystery?",
-    "answer": "The birthday celebrations continue, accompanied by the After Hours playlist."
-  },
-  {
-    "question": "Are we going out to an event?",
-    "answer": "Not this time. We have spent so many nights out together that we wanted to do something a little different, so we are staying in. Expect plenty of games, poker among them, and a few other things in store."
+    "question": "What happens after the reveal?",
+    "answer": "We’ll raise a glass, hand out the awards and get the birthday party going. We’re staying in, so bring your dancing shoes."
   }
 ]

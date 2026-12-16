@@ -2,9 +2,11 @@
 /**
  * Navigation: a slim bar that appears once the guest has scrolled past the
  * invitation. Inline links on wide screens; a full-screen menu on small ones.
- * Voting and the gallery join the list only when the host has switched them on.
+ * The gallery joins the list only when the host has switched it on. The RSVP shortcuts
+ * are left out once the book is closed.
  */
 import site from '../content/site.json';
+import { rsvpOpen } from '../lib/state';
 
 const links = [
   { href: '#invitation', label: 'Invitation' },
@@ -14,7 +16,8 @@ const links = [
   { href: '#radio', label: 'The Radio' },
   { href: '#noticeboard', label: 'Noticeboard' },
   { href: '#faqs', label: 'FAQs' },
-  ...(site.voting.active ? [{ href: '#verdict', label: 'The Verdict' }] : []),
+  // The Verdict is always in reach: on the night guests are told to tap it when voting opens.
+  { href: '#verdict', label: 'The Verdict' },
   ...(site.gallery.active ? [{ href: '#remember', label: 'Gallery' }] : []),
 ];
 ---
@@ -27,7 +30,7 @@ const links = [
     </ul>
   </nav>
   <div class="nav-actions">
-    <button class="nav-rsvp" type="button" data-rsvp-open aria-haspopup="dialog">RSVP</button>
+    {rsvpOpen && <button class="nav-rsvp" type="button" data-rsvp-open aria-haspopup="dialog">RSVP</button>}
     <button class="nav-toggle" type="button" data-nav-open aria-haspopup="dialog">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false">
         <path d="M4 7h16M4 12h16M4 17h16" />
@@ -45,7 +48,7 @@ const links = [
       </svg>
     </button>
     <p class="typed nav-menu-mark">The Velvet Cellar</p>
-    <button class="btn btn--primary nav-menu-rsvp" type="button" data-rsvp-open>Reserve your place</button>
+    {rsvpOpen && <button class="btn btn--primary nav-menu-rsvp" type="button" data-rsvp-open>Reserve your place</button>}
     <nav aria-label="Sections">
       <ul role="list">
         {links.map((link) => <li><a href={link.href} data-nav-link>{link.label}</a></li>)}

@@ -2,13 +2,24 @@
 // RSVP, archive, dossier, mood boards, questions and layout.
 // Usage: npm run build && node tools/site.test.mjs [dir]
 import puppeteer from 'puppeteer-core';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { startServer } from './serve.mjs';
+import { sampleFile } from './sample-files.mjs';
+import { project } from '../server/dossier-core.mjs';
 
 const dir = process.argv[2] || 'dist';
 let postStatus = 404; // what "Netlify" answers to a form post; tests change it
-const server = await startServer(dir, { onPost: () => postStatus });
+
+// The private half of every dossier used here is made-up sample text. No guest's real file is
+// read by this suite, printed in its output or kept in this repository.
+const REGISTER = JSON.parse(readFileSync('src/content/guests.json', 'utf8'));
+const GUESTS = REGISTER.guests;
+const SAMPLE = sampleFile(REGISTER);
+mkdirSync('scratch', { recursive: true });
+const SAMPLE_PATH = 'scratch/sample-private.json';
+writeFileSync(SAMPLE_PATH, JSON.stringify(SAMPLE));
+const server = await startServer(dir, { onPost: () => postStatus, privateFile: SAMPLE_PATH });
 const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--disable-gpu'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ADDRESS = '49 Trelawney Road, Redland, Bristol';
@@ -20,24 +31,39 @@ const check = (name, ok, detail = '') => {
   if (!ok || process.argv.includes('--verbose')) console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  (' + detail + ')' : ''}`);
 };
 
-const GUESTS = JSON.parse(readFileSync('src/content/guests.json', 'utf8')).guests;
 const SITE = JSON.parse(readFileSync('src/content/site.json', 'utf8'));
+const WORDING = JSON.parse(readFileSync('src/content/wording.json', 'utf8'));
 const HTML = readFileSync(join(dir, 'index.html'), 'utf8');
+const RETIRED = REGISTER.retired;
+const squash = (text) => text.replace(/\s+/g, ' ').trim();
+/** Everything the open private file should read, in order, for one guest's (sample) record. */
+const tight = (text) => text.replace(/\s+/g, '');
+const expectedFile = (slug) => {
+  const file = project(SAMPLE.guests.find((g) => g.slug === slug));
+  return tight([
+    file.role ? `Role on file ${file.role}` : '',
+    WORDING.privateLabels[0], ...file.backstory,
+    WORDING.privateLabels[1], ...file.wants,
+    WORDING.privateLabels[2], ...file.knows.map((k) => `${k.character} (${k.guest}) ${k.text}`),
+    WORDING.privateLabels[3], ...file.rounds.map((r) => `Round ${r.round}. ${r.title} ${r.text}`),
+  ].join(' '));
+};
+const builtFiles = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? builtFiles(join(folder, entry.name)) : [join(folder, entry.name)]));
 
-// ---------- The character records and what the built page gives away ----------
+// ---------- The register, and what the built site gives away ----------
 {
-  const all = JSON.stringify(GUESTS);
   const by = (guest) => GUESTS.find((g) => g.guest === guest);
-  check('27 records, each with every field filled', GUESTS.length === 27 && GUESTS.every((g) => g.slug && g.guest && g.character && g.occupation && g.publicStory && g.privateBackstory && g.booklet === 'sealed'));
-  check('guest names and dossier addresses are unique', new Set(GUESTS.map((g) => g.guest)).size === 27 && new Set(GUESTS.map((g) => g.slug)).size === 27);
-  check('host’s corrections: Freddy for Ollie (Max, Hugo), Willy for Ben (Luke), Adams with one D, Dr Wilfred spaced', by('Max').publicStory.includes('I’m Freddy Brooks') && by('Hugo').privateBackstory.includes('(maybe Freddy, maybe worse)') && by('Luke').privateBackstory.includes('Willy’s obsession with the toxicology report') && by('Carys').character === 'Cleo “Kitty” Adams' && by('Josh').character === 'Dr Wilfred “Willy” Hughes' && !/Ollie|Addams|Eleanor|Ellie|Benjamin|Dr\.Wilfred/.test(all));
-  check('Mina, who is not in the cast, is removed from Oliver’s backstory as the host asked; nothing else there changes', by('Oliver').privateBackstory.includes('your trusted lieutenants, Angelo, Marco, Jinx, and Dom, to work') && !/Mina/.test(all));
-  check('both “Red” characters are kept', by('Olivia E').character === 'Rosie “Red” O’Hara' && by('Emily').character === 'Ruby “Red” O’Connell');
-  const runs = (words, n = 6) => [0, Math.floor(words.length / 2) - 3, words.length - n].map((i) => words.slice(i, i + n).join(' '));
-  const leaks = GUESTS.flatMap((g) => runs(g.privateBackstory.split(' ')).filter((run) => HTML.includes(run)).map((run) => `${g.guest}: ${run}`));
-  check('no Private Backstory is readable in the page source', leaks.length === 0, leaks.slice(0, 3).join(' / '));
-  const shortened = GUESTS.filter((g) => g.occupation !== g.publicRole);
-  check('confidential role headings are not readable in the page source', shortened.length === 7 && shortened.every((g) => !HTML.includes(g.occupation)), shortened.filter((g) => HTML.includes(g.occupation)).map((g) => g.occupation).join(', '));
+  check('24 players, each with every public field filled and a booklet handed out on the night', GUESTS.length === 24 && REGISTER.registerSize === 24 && GUESTS.every((g) => g.slug && g.guest && g.character && typeof g.publicRole === 'string' && g.publicStory && g.portrait && g.booklet === 'on-the-night'));
+  check('guest names and dossier addresses are unique', new Set(GUESTS.map((g) => g.guest)).size === 24 && new Set(GUESTS.map((g) => g.slug)).size === 24);
+  check('the repository’s register holds public information only', GUESTS.every((g) => Object.keys(g).every((key) => ['slug', 'guest', 'character', 'publicRole', 'publicStory', 'portrait', 'booklet', 'aliases'].includes(key))));
+  check('names exactly as the hosts have them: Cleo “Kitty” Adams, Dr Wilfred “Willy” Hughes, Freddy “Flash” Brooks; Jenny and Oliver keep their names', by('Carys').character === 'Cleo “Kitty” Adams' && by('Josh').character === 'Dr Wilfred “Willy” Hughes' && by('Max').character === 'Freddy “Flash” Brooks' && Boolean(by('Jenny')) && Boolean(by('Oliver')));
+  check('Liv Evans has one record, as Rosie “Red” O’Hara', GUESTS.filter((g) => /Liv|Olivia/.test(g.guest)).length === 1 && by('Liv Evans').slug === 'red-ohara' && by('Liv Evans').character === 'Rosie “Red” O’Hara');
+  check('two public roles are withheld and shown as such', GUESTS.filter((g) => g.publicRole === '').map((g) => g.guest).join() === 'Hugo,Oliver');
+  const shipped = builtFiles(dir);
+  const text = shipped.filter((file) => /\.(html|js|css|json|txt|ics)$/.test(file) || file.endsWith('_headers')).map((file) => readFileSync(file, 'utf8')).join('\n');
+  check('the three retired files are gone from the built site: no register entry, dossier, portrait or mention', RETIRED.length === 3 && RETIRED.every((slug) => !text.includes(slug) && !shipped.some((file) => file.includes(slug))) && !/Olivia S|Catherine|Emily/.test(HTML));
+  check('no private file is built into the site: not in the page, a script or any other file', !/Sample [a-z-]+ (backstory|first|second|third|fourth|sample|fuller)/.test(text) && !text.includes('fuller occupation') && !/data-sealed=|privateBackstory|roundPreview|VC_FILE_/.test(text));
+  check('the build holds no booklet, evidence or other document', !shipped.some((file) => /\.(pdf|docx?|zip)$/i.test(file)));
   check('the supplied screenshots are not part of the site', !/IMG_90|c81b0697|4f8fd6ce|e7c2869c/.test(HTML));
 }
 
@@ -100,8 +126,8 @@ const visible = (page, selector) =>
   await page.click('[data-nav-open]');
   await sleep(300);
   const labels = await page.evaluate(() => [...document.querySelectorAll('[data-nav-menu] a')].map((a) => a.textContent.trim()));
-  check('menu lists the seven approved items', labels.join('|') === 'Invitation|The Evening|Your Character|Dress Code|The Radio|Noticeboard|FAQs', labels.join('|'));
-  check('voting and gallery are absent from the menu until switched on', !labels.some((l) => /Verdict|Gallery/.test(l)));
+  check('menu lists the approved items, with The Verdict always in reach', labels.join('|') === 'Invitation|The Evening|Your Character|Dress Code|The Radio|Noticeboard|FAQs|The Verdict', labels.join('|'));
+  check('the gallery is absent from the menu until switched on', !labels.some((l) => /Gallery/.test(l)));
   check('every menu link points at a section that exists', await page.evaluate(() => [...document.querySelectorAll('[data-nav-menu] a')].every((a) => document.querySelector(a.getAttribute('href')))));
   await page.click('[data-nav-menu] a[href="#faqs"]');
   const arrived = await arrivesAt(page, '#faqs');
@@ -125,6 +151,11 @@ const visible = (page, selector) =>
   // ---------- The Evening's Particulars ----------
   const particulars = await text(page, '.particulars');
   check('particulars are real text with every confirmed detail', ['Friday 18th December 2026', '7 o’clock in the evening', ADDRESS, 'Roaring Twenties eveningwear', '28th November 2026'].every((s) => particulars.includes(s)));
+  const notes = await text(page, '[data-particulars-notes]');
+  check('the hosts’ practical note sits with the particulars: doors at 7 pm, the mystery at 8 pm', notes.includes(WORDING.practical) && /from 7 pm on Friday 18 December/.test(notes) && /starts at 8 pm/.test(notes));
+  check('the correction to the printed invitation is shown with the particulars, as real text', notes.includes(WORDING.invitationUpdate));
+  const correction = await page.evaluate(() => { const note = document.querySelector('#invitation-update'); const back = document.querySelector('[data-face-back] img'); return { text: note?.textContent.replace(/\s+/g, ' ').trim() ?? '', described: back.getAttribute('aria-describedby'), alt: back.alt }; });
+  check('the same correction sits beside the invitation and is read out with the card; the artwork’s description stays faithful', correction.text.includes(WORDING.invitationUpdate) && correction.described === 'invitation-update' && correction.alt === SITE.invitation.backAlt);
   check('the RSVP button sits directly beneath the particulars', await page.evaluate(() => {
     const doc = document.querySelector('.particulars-card .document').getBoundingClientRect();
     const btn = document.querySelector('.reserve').getBoundingClientRect();
@@ -194,18 +225,22 @@ const visible = (page, selector) =>
   await page.keyboard.press('Escape');
   check('other guests’ responses appear nowhere on the page', !(await page.evaluate(() => document.body.innerText.includes('Test Guest'))));
 
-  // ---------- The house rules ----------
+  // ---------- An Evening of Intrigue ----------
+  const intrigue = await page.evaluate(() => ({ lede: document.querySelector('#intrigue .section-lede').textContent.replace(/\s+/g, ' ').trim(), steps: [...document.querySelectorAll('.thread-step')].map((li) => ({ title: li.querySelector('h3').textContent.trim(), text: li.querySelector('p').textContent.replace(/\s+/g, ' ').trim(), numeral: li.querySelector('.thread-numeral').textContent.trim() })) }));
+  check('An Evening of Intrigue: the hosts’ introduction and six steps, word for word', intrigue.lede === WORDING.intro && intrigue.steps.length === 6 && WORDING.steps.every((step, i) => intrigue.steps[i].title === step.title && intrigue.steps[i].text === step.text && intrigue.steps[i].numeral === step.numeral));
+  check('round tables are described as discussions: nobody is eliminated, no vote until the end, no fixed room', /Nobody gets eliminated/.test(intrigue.steps[3].text) && !/eliminat(ed|ion) (each|every)|vote (each|after every) round/i.test(JSON.stringify(intrigue)) && !/living room|kitchen|upstairs/i.test(JSON.stringify(intrigue.steps)));
   const rules = await page.evaluate(() => [...document.querySelectorAll('.rules-list li')].map((li) => li.textContent.trim()));
   const answers = JSON.parse(readFileSync('src/content/faqs.json', 'utf8')).map((f) => f.answer);
-  check('house rules: the hosts’ nine pub-style rules, none repeating a question and answer', rules.length === 9 && /poker/.test(rules.join(' ')) && /balcony/.test(rules.join(' ')) && /solve the murder/.test(rules.join(' ')) && !/acting experience|memorise|booklet/i.test(rules.join(' ')) && rules.every((r) => !answers.some((a) => a.includes(r))));
+  check('house rules: still nine, with the garden rule in place of the window', rules.length === 9 && rules[2] === WORDING.houseRule && /garden through the downstairs kitchen/.test(rules[2]) && !/window/i.test(rules.join(' ')) && /poker/.test(rules.join(' ')) && /balcony/.test(rules.join(' ')) && rules.every((r) => !answers.some((a) => a.includes(r))));
 
   // ---------- The Confidential Archives ----------
   const counts = await page.evaluate(() => ({ files: document.querySelectorAll('.file').length, real: document.querySelectorAll('[data-archive-item]').length, blanks: document.querySelectorAll('[data-archive-blank]').length }));
-  check('register holds all 27 guests and no blank files', counts.files === 27 && counts.real === 27 && counts.blanks === 0, JSON.stringify(counts));
-  const cards = await page.evaluate(() => [...document.querySelectorAll('[data-archive-item]')].map((el) => ({ guest: el.querySelector('.file-guest').textContent.trim(), character: el.querySelector('.file-character').textContent.trim(), role: el.querySelector('.file-role').textContent.trim(), href: el.querySelector('a').getAttribute('href') })));
-  check('every card shows the right guest, character and public role', GUESTS.every((g, i) => cards[i]?.guest === g.guest && cards[i].character === g.character && cards[i].role === (g.publicRole || 'Occupation withheld') && cards[i].href === `#dossier-${g.slug}`));
-  check('register is in alphabetical order of guest name', cards.map((c) => c.guest).join('|') === [...cards.map((c) => c.guest)].sort((a, b) => a.localeCompare(b)).join('|'));
-  check('Olivia E and Olivia S, and Jos and Josh, are separate entries', ['Olivia E', 'Olivia S', 'Jos', 'Josh'].every((name) => cards.filter((c) => c.guest === name).length === 1));
+  check('register holds all 24 players and no blank files', counts.files === 24 && counts.real === 24 && counts.blanks === 0, JSON.stringify(counts));
+  const cards = await page.evaluate(() => [...document.querySelectorAll('[data-archive-item]')].map((el) => ({ guest: el.querySelector('.file-guest').textContent.trim(), character: el.querySelector('.file-character').textContent.trim(), role: el.querySelector('.file-role').textContent.trim(), status: el.querySelector('.file-status').textContent.replace(/\s+/g, ' ').trim(), href: el.querySelector('a').getAttribute('href'), all: el.textContent })));
+  check('every card shows the right guest, character and public role, in the hosts’ order', GUESTS.every((g, i) => cards[i]?.guest === g.guest && cards[i].character === g.character && cards[i].role === (g.publicRole || 'Occupation withheld') && cards[i].href === `#dossier-${g.slug}`));
+  check('every card carries the new status, and no card promises a booklet online', cards.every((c) => c.status === WORDING.archivesStatus) && !cards.some((c) => /sealed|released|download/i.test(c.all)));
+  check('internal file numbers are no longer shown', !cards.some((c) => /VC-1925|File No/i.test(c.all)) && !/VC-1925-\d/.test(HTML));
+  check('Jos and Josh are separate entries; Liv Evans appears once; no retired guest is listed', ['Liv Evans', 'Jos', 'Josh'].every((name) => cards.filter((c) => c.guest === name).length === 1) && !cards.some((c) => /^(Catherine|Emily|Olivia)/.test(c.guest)));
   await page.evaluate(() => document.querySelector('[data-archive-search]').scrollIntoView({ block: 'center', behavior: 'instant' }));
   const search = async (query) => {
     await page.$eval('[data-archive-search]', (el, q) => { el.value = q; el.dispatchEvent(new Event('input')); }, query);
@@ -214,13 +249,14 @@ const visible = (page, selector) =>
   await page.type('[data-archive-search]', 'kitty');
   check('search finds a guest by character name', await page.evaluate(() => [...document.querySelectorAll('.file')].filter((el) => !el.hidden).length === 1) && (await text(page, '[data-archive-count]')) === '1 file found');
   check('search finds a guest by their own name', (await search('hugo')).join() === 'Hugo');
-  check('search for "olivia" finds both Olivias', (await search('Olivia')).join() === 'Olivia E,Olivia S');
-  check('search finds a guest by public occupation', (await search('flower seller')).join() === 'Daisy');
-  check('search cannot be used to look up a confidential role', (await search('informant')).length === 0 && (await search('undercover')).length === 0 && (await search('mob')).length === 0);
+  check('search understands the other names guests go by: Jen, Olly, Ollie and Olivia E', (await search('Jen')).join() === 'Jenny' && (await search('olly')).join() === 'Oliver' && (await search('Ollie')).join() === 'Oliver' && (await search('Olivia E')).join() === 'Liv Evans' && (await search('olivia')).join() === 'Liv Evans');
+  check('search copes with apostrophes and full stops however they are typed', (await search("o'hara")).join() === 'Liv Evans' && (await search('O’Hara')).join() === 'Liv Evans' && (await search('st james')).join() === 'Sophie');
+  check('search looks at names only, so no occupation (public or withheld) can be looked up', (await search('flower seller')).length === 0 && (await search('detective')).length === 0 && (await search('withheld')).length === 0 && (await page.evaluate(() => [...document.querySelectorAll('[data-archive-item]')].every((el) => !/withheld|occupation/.test(el.dataset.search)))));
+  check('search finds no retired file', (await search('maggie')).length === 0 && (await search('gigi')).length === 0 && (await search('ruby')).length === 0 && (await search('catherine')).length === 0);
   await search('zzz');
   check('search with no match says so', await visible(page, '[data-archive-empty]'));
   await search('');
-  check('clearing the search restores the register', await page.evaluate(() => [...document.querySelectorAll('.file')].filter((el) => !el.hidden).length === 27));
+  check('clearing the search restores all 24', await page.evaluate(() => [...document.querySelectorAll('.file')].filter((el) => !el.hidden).length === 24));
 
   // ---------- A dossier ----------
   const KITTY = GUESTS.find((g) => g.slug === 'kitty-adams');
@@ -229,31 +265,35 @@ const visible = (page, selector) =>
   await sleep(700);
   check('selecting a file opens that dossier at its own address', await page.evaluate(() => location.hash === '#dossier-kitty-adams' && !document.querySelector('#dossier-kitty-adams').hidden));
   const dossier = await text(page, '#dossier-kitty-adams');
-  check('dossier shows guest, character and occupation as supplied', ['Carys', 'Cleo “Kitty” Adams', 'Private Detective'].every((s) => dossier.includes(s)));
+  check('dossier shows guest, character and occupation as supplied, with the new status', ['Carys', 'Cleo “Kitty” Adams', 'Private Detective', WORDING.dossierStatus].every((s) => dossier.includes(s)));
   check('the Public Story is shown in full', dossier.includes(KITTY.publicStory));
-  check('booklet section is separate and sealed', /Further Correspondence Sealed/i.test(dossier) && /certain matters remain confidential/.test(dossier) && /further confidential instructions/.test(dossier));
-  check('no booklet, link or download is offered', await page.evaluate(() => !document.querySelector('#dossier-kitty-adams a[href$=".pdf"], #dossier-kitty-adams [download]')));
+  check('the foot of the dossier explains the pocket booklet, in the hosts’ words', dossier.includes(WORDING.dossierFooter));
+  check('the old sealed-booklet panel and its promises are gone', !/Further Correspondence|certain matters remain confidential|released here|further confidential instructions/i.test(dossier));
+  check('no booklet, file, link or download is offered', await page.evaluate(() => !document.querySelector('#dossier-kitty-adams a[href$=".pdf"], #dossier-kitty-adams [download], #dossier-kitty-adams .dossier-booklet a')));
   check('the page behind the dossier cannot be reached while it is open', await page.evaluate(() => document.querySelector('main').inert));
   check('keyboard focus moves into the dossier', await page.evaluate(() => document.querySelector('#dossier-kitty-adams').contains(document.activeElement)));
 
-  // ---------- The redacted Private Backstory ----------
+  // ---------- The redacted private file ----------
   const priv = '#dossier-kitty-adams [data-private]';
-  const phrase = 'Your brother was a victim';
+  const phrase = 'Sample kitty-adams';
   const state = () => page.evaluate((s) => document.querySelector(s).dataset.state, priv);
-  const bodyOf = (sel = priv) => page.evaluate((s) => document.querySelector(`${s} [data-private-body]`).textContent.replace(/\s+/g, ' ').trim(), sel);
-  check('private backstory opens redacted, with the warning as worded by the host', (await state()) === 'redacted' && dossier.includes('For your eyes only') && dossier.includes('Reading another guest’s private backstory could compromise the investigation and spoil the mystery for everyone.') && dossier.includes('I confirm that I am the intended recipient of this dossier.') && /Unredact confidential information/i.test(dossier));
+  /** What can be read in the private part, leaving out the hosts' four headings (which are public wording). */
+  const bodyOf = (sel = priv) => page.evaluate((s) => { const body = document.querySelector(`${s} [data-private-body]`).cloneNode(true); body.querySelectorAll('.private-heading').forEach((h) => h.remove()); return body.textContent.replace(/\s+/g, ' ').trim(); }, sel);
+  const asked = () => server.dossierRequests.length;
+  check('private file opens redacted, with the warning and the hosts’ confirmation wording', (await state()) === 'redacted' && dossier.includes('For your eyes only') && dossier.includes('Reading another guest’s private file could compromise the investigation and spoil the mystery for everyone.') && dossier.includes(WORDING.confirmation) && /Unredact confidential information/i.test(dossier));
   const redacted = await page.evaluate((s) => {
     const body = document.querySelector(`${s} [data-private-body]`);
-    return { text: body.textContent.trim(), bars: body.querySelectorAll('.rw').length, hidden: body.getAttribute('aria-hidden'), height: body.getBoundingClientRect().height };
+    return { headings: [...body.querySelectorAll('.private-heading')].map((h) => h.textContent.trim()), bars: body.querySelectorAll('.rw').length, filled: [...body.querySelectorAll('.rw')].filter((bar) => bar.textContent).length, hidden: body.getAttribute('aria-hidden') };
   }, priv);
-  check('redacted: bars stand in for every word and the page holds none of the text', redacted.text === '' && redacted.bars === KITTY.privateBackstory.split(/\s+/).length && redacted.hidden === 'true', JSON.stringify(redacted));
+  check('redacted: blank bars under the hosts’ four headings, hidden from screen readers', redacted.headings.join('|') === WORDING.privateLabels.join('|') && redacted.bars > 150 && redacted.filled === 0 && redacted.hidden === 'true' && (await bodyOf()) === '', JSON.stringify(redacted));
+  check('redacted: the private file has not been asked for, let alone delivered', asked() === 0);
   check('redacted: text cannot be found in the page, by selecting everything, or by a screen reader', await (async () => {
     const inPage = await page.evaluate((p) => document.documentElement.outerHTML.includes(p) || document.body.innerText.includes(p), phrase);
     const selected = await page.evaluate(() => { getSelection().selectAllChildren(document.querySelector('#dossier-kitty-adams')); const t = getSelection().toString(); getSelection().removeAllRanges(); return t; });
     const tree = JSON.stringify(await page.accessibility.snapshot({ interestingOnly: false }));
     return !inPage && !selected.includes(phrase) && !tree.includes(phrase);
   })());
-  check('redacted: keyboard focus never lands on the concealed text', await (async () => {
+  check('redacted: keyboard focus never lands on the concealed part', await (async () => {
     await page.focus('#dossier-kitty-adams [data-dossier-back]');
     for (let i = 0; i < 8; i++) {
       await page.keyboard.press('Tab');
@@ -264,20 +304,28 @@ const visible = (page, selector) =>
   await page.evaluate((s) => document.querySelector(`${s} [data-private-gate] button`).scrollIntoView({ block: 'center', behavior: 'instant' }), priv);
   await page.click(`${priv} [data-private-gate] button`);
   await sleep(300);
-  check('unredacting without ticking the confirmation is refused, with a reason', (await state()) === 'redacted' && (await visible(page, `${priv} [data-private-error]`)) && (await bodyOf()) === '' && (await page.evaluate((s) => document.activeElement === document.querySelector(`${s} [data-private-confirm]`), priv)));
-  await page.click(`${priv} [data-private-confirm]`);
-  await page.click(`${priv} [data-private-gate] button`);
-  await sleep(250);
-  check('confirming and pressing the button starts the unredaction', (await state()) === 'revealing');
-  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealed', { timeout: 6000 }, priv).catch(() => {});
+  check('unredacting without ticking the confirmation is refused, with a reason, and nothing is fetched', (await state()) === 'redacted' && (await visible(page, `${priv} [data-private-error]`)) && (await bodyOf()) === '' && asked() === 0 && (await page.evaluate((s) => document.activeElement === document.querySelector(`${s} [data-private-confirm]`), priv)));
+  // By keyboard: Space ticks the box, Enter on the button opens the file.
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealing', { timeout: 3000 }, priv).catch(() => {});
+  const revealing = await page.evaluate((s) => ({ state: document.querySelector(s).dataset.state, height: document.querySelector(`${s} [data-private-body]`).getBoundingClientRect().height, hidden: document.querySelector(`${s} [data-private-body]`).getAttribute('aria-hidden') }), priv);
+  check('ticking the box and pressing the button (by keyboard) starts the unredaction', revealing.state === 'revealing' && revealing.hidden === 'true');
+  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealed', { timeout: 8000 }, priv).catch(() => {});
   const revealed = await page.evaluate((s) => {
     const body = document.querySelector(`${s} [data-private-body]`);
-    return { state: document.querySelector(s).dataset.state, text: body.textContent.replace(/\s+/g, ' ').trim(), hidden: body.getAttribute('aria-hidden'), height: body.getBoundingClientRect().height, gate: document.querySelector(`${s} [data-private-gate]`).hidden, reseal: !document.querySelector(`${s} [data-private-after]`).hidden };
+    return { state: document.querySelector(s).dataset.state, text: body.textContent.replace(/\s+/g, ' ').trim(), hidden: body.getAttribute('aria-hidden'), height: body.getBoundingClientRect().height, gate: document.querySelector(`${s} [data-private-gate]`).hidden, reseal: !document.querySelector(`${s} [data-private-after]`).hidden, rounds: [...body.querySelectorAll('.private-list--rounds li .private-lead')].map((el) => el.textContent.trim()), names: [...body.querySelectorAll('.private-list--who li .private-lead')].map((el) => el.textContent.trim()) };
   }, priv);
-  check('unredacted: the full Private Backstory is shown, word for word', revealed.state === 'revealed' && revealed.text === KITTY.privateBackstory);
+  check('unredacted: backstory, what you want, who you know and what to expect, word for word', revealed.state === 'revealed' && tight(revealed.text) === expectedFile('kitty-adams'), revealed.text.slice(0, 80));
+  check('unredacted: six round previews, each numbered, and each acquaintance with the guest’s real name in brackets', revealed.rounds.length === 6 && revealed.rounds.every((lead, i) => lead.startsWith(`Round ${i + 1}. `)) && revealed.names.length > 0 && revealed.names.every((name) => /“.+” .+ \(.+\)$/.test(name)), JSON.stringify(revealed.rounds));
   check('unredacted: readable by screen readers, warning replaced by the reseal option', revealed.hidden === null && revealed.gate && revealed.reseal);
-  check('the bars match the text line for line (nothing jumps on reveal)', Math.abs(revealed.height - redacted.height) < 2, `${redacted.height} then ${revealed.height}`);
-  check('revealing one dossier reveals no other', await page.evaluate(() => [...document.querySelectorAll('[data-private]')].filter((el) => el.dataset.state !== 'redacted').length === 1 && [...document.querySelectorAll('[data-private-body]')].filter((el) => el.textContent.trim()).length === 1));
+  check('the bars sit exactly over the words (nothing jumps as they lift)', Math.abs(revealed.height - revealing.height) < 2, `${revealing.height} then ${revealed.height}`);
+  const delivery = server.dossierRequests.at(-1);
+  check('exactly one file was asked for: this guest’s own, by its address', asked() === 1 && delivery.path === '/confidential/kitty-adams' && delivery.method === 'POST' && delivery.status === 200);
+  check('the file is sent so that no browser, proxy or search engine keeps it', /no-store/.test(delivery.headers['cache-control']) && /noindex/.test(delivery.headers['x-robots-tag']));
+  check('revealing one dossier reveals no other', await page.evaluate(() => [...document.querySelectorAll('[data-private]')].filter((el) => el.dataset.state !== 'redacted').length === 1 && [...document.querySelectorAll('[data-private-body]')].filter((el) => el.querySelector('.private-text')?.textContent.trim()).length === 1));
+  check('names in the file are plain text: no link leads into another guest’s dossier', await page.evaluate((s) => document.querySelectorAll(`${s} [data-private-body] a`).length === 0, priv));
   await page.evaluate((s) => document.querySelector(`${s} [data-private-reseal]`).scrollIntoView({ block: 'center', behavior: 'instant' }), priv);
   await page.click(`${priv} [data-private-reseal]`);
   await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'redacted', { timeout: 4000 }, priv).catch(() => {});
@@ -285,13 +333,51 @@ const visible = (page, selector) =>
   // Reveal again, then leave: a dossier never stays open behind the guest.
   await page.click(`${priv} [data-private-confirm]`);
   await page.click(`${priv} [data-private-gate] button`);
-  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealed', { timeout: 6000 }, priv).catch(() => {});
+  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealed', { timeout: 8000 }, priv).catch(() => {});
+  check('a resealed file is not kept: opening it again asks for it afresh', asked() === 2 && (await state()) === 'revealed');
   await page.evaluate(() => (location.hash = '#dossier-sam-spade'));
   await sleep(600);
-  check('opening another dossier: it starts redacted, and the one left behind is sealed again', (await page.evaluate(() => document.querySelector('#dossier-sam-spade [data-private]').dataset.state)) === 'redacted' && (await bodyOf('#dossier-sam-spade [data-private]')) === '' && (await bodyOf()) === '' && !(await page.evaluate((p) => document.documentElement.outerHTML.includes(p), phrase)));
+  check('opening another dossier: it starts redacted, and the one left behind is sealed again', (await page.evaluate(() => document.querySelector('#dossier-sam-spade [data-private]').dataset.state)) === 'redacted' && (await bodyOf('#dossier-sam-spade [data-private]')) === '' && (await bodyOf()) === '' && !(await page.evaluate((p) => document.documentElement.outerHTML.includes(p), phrase)) && asked() === 2);
   await page.evaluate(() => (location.hash = '#dossier-kitty-adams'));
   await sleep(600);
   check('coming back to a dossier: it is redacted again', (await state()) === 'redacted' && (await bodyOf()) === '');
+
+  // A slow connection: the guest ticks, then changes dossier before the file arrives.
+  server.setDelay(900);
+  await page.evaluate((s) => { document.querySelector(`${s} [data-private-confirm]`).click(); document.querySelector(`${s} [data-private-gate]`).requestSubmit(); }, priv);
+  await sleep(150);
+  const waiting = await page.evaluate((s) => ({ state: document.querySelector(s).dataset.state, disabled: document.querySelector(`${s} [data-private-submit]`).disabled, label: document.querySelector(`${s} [data-private-submit]`).textContent.trim() }), priv);
+  check('while a file is on its way the button says so and cannot be pressed twice', waiting.state === 'opening' && waiting.disabled && /Opening the file/.test(waiting.label));
+  await page.evaluate(() => { window.__seen = false; const timer = setInterval(() => { if (document.documentElement.outerHTML.includes('Sample kitty-adams')) window.__seen = true; }, 20); setTimeout(() => clearInterval(timer), 2500); location.hash = '#dossier-sam-spade'; });
+  await sleep(1800);
+  server.setDelay(0);
+  check('a file that arrives after the guest has moved on is discarded: no flash of another player’s text', (await page.evaluate(() => window.__seen)) === false && (await page.evaluate(() => document.querySelector('#dossier-sam-spade [data-private]').dataset.state)) === 'redacted' && (await bodyOf('#dossier-sam-spade [data-private]')) === '' && (await bodyOf()) === '');
+
+  // Failing closed: a file that has not been supplied, and a server that cannot answer.
+  const sam = '#dossier-sam-spade [data-private]';
+  const attempt = async () => {
+    await page.evaluate((s) => { const box = document.querySelector(`${s} [data-private-confirm]`); if (!box.checked) box.click(); document.querySelector(`${s} [data-private-gate]`).requestSubmit(); }, sam);
+    await sleep(500);
+    return page.evaluate((s) => ({ state: document.querySelector(s).dataset.state, error: document.querySelector(`${s} [data-private-error]`).hidden ? '' : document.querySelector(`${s} [data-private-error]`).textContent.trim(), gate: !document.querySelector(`${s} [data-private-gate]`).hidden, usable: !document.querySelector(`${s} [data-private-submit]`).disabled }), sam);
+  };
+  server.setProvider(() => null);
+  const missing = await attempt();
+  check('if a private file has not been supplied the dossier stays redacted and says so', missing.state === 'redacted' && /has not reached the archive/.test(missing.error) && missing.gate && missing.usable && (await bodyOf(sam)) === '', JSON.stringify(missing));
+  server.setProvider(() => { throw new Error('unavailable'); });
+  const broken = await attempt();
+  check('if the file cannot be fetched the dossier stays redacted, says so, and can be tried again', broken.state === 'redacted' && /could not be opened/.test(broken.error) && broken.usable && (await bodyOf(sam)) === '', JSON.stringify(broken));
+  server.setProvider();
+  check('after a refusal the box stays ticked, ready to try again', await page.evaluate((s) => document.querySelector(`${s} [data-private-confirm]`).checked, sam));
+  await page.evaluate((s) => document.querySelector(`${s} [data-private-gate]`).requestSubmit(), sam);
+  await page.waitForFunction((s) => document.querySelector(s).dataset.state === 'revealed', { timeout: 8000 }, sam).catch(() => {});
+  check('trying again once the file is available opens it', (await page.evaluate((s) => document.querySelector(s).dataset.state, sam)) === 'revealed' && (await page.evaluate((s) => document.querySelector(`${s} [data-private-body]`).textContent, sam).then(tight)) === expectedFile('sam-spade'));
+  await page.reload({ waitUntil: 'networkidle0' });
+  await sleep(500);
+  check('refreshing the page seals the dossier again', (await page.evaluate(() => !document.querySelector('#dossier-sam-spade').hidden && document.querySelector('#dossier-sam-spade [data-private]').dataset.state === 'redacted')) && (await bodyOf(sam)) === '' && !(await page.evaluate(() => document.documentElement.outerHTML.includes('Sample sam-spade'))));
+  await page.evaluate(() => (location.hash = '#archives'));
+  await sleep(300);
+  await page.evaluate(() => (location.hash = '#dossier-kitty-adams'));
+  await sleep(600);
 
   await page.click('#dossier-kitty-adams [data-dossier-back]');
   await sleep(500);
@@ -354,24 +440,26 @@ const visible = (page, selector) =>
   check('playlist buttons open Spotify in a new tab, safely', radio.buttons.every((b) => b.target === '_blank' && /noopener/.test(b.rel)));
   check('After Hours carries the host’s note beneath its button; the Gramophone has none', radio.note === SITE.playlists.afterHours.note && /Spotify collaboration invitation shared in our group chat/.test(radio.note) && !/Once the mystery/.test(radio.note) && radio.noteBelowButton && !radio.gramophoneNote);
   check('the Radio embeds no players and has no song request form', radio.audio === 0 && (await page.evaluate(() => document.querySelectorAll('.radio form, .radio input').length)) === 0);
-  const notices = await page.evaluate(() => [...document.querySelectorAll('.notice')].map((n) => ({ title: n.querySelector('h3').textContent.trim(), date: n.querySelector('time').textContent.trim(), stamp: n.querySelector('.notice-stamp')?.textContent.trim() ?? '', closing: n.querySelector('.notice-closing')?.textContent.trim(), italic: getComputedStyle(n.querySelector('.notice-closing')).fontStyle, link: n.querySelector('.notice-link')?.getAttribute('href'), text: n.textContent })));
-  check('noticeboard: the host’s two notices, in her order, with no specimens left', notices.length === 2 && notices[0].title === 'An Invitation Has Arrived' && notices[1].title === 'A Word of Caution…' && notices.every((n) => n.date === '24 November 2026' && !/Specimen/i.test(n.text)) && !(await page.evaluate(() => /Nothing has been posted yet/.test(document.querySelector('#noticeboard').textContent))));
-  check('noticeboard: only the first notice carries the Important stamp', notices[0].stamp === 'Important' && notices[1].stamp === '');
-  check('noticeboard: each closing sentence is in italics', notices[0].closing === 'Your presence is eagerly anticipated.' && notices[1].closing === 'After all, curiosity can be a dangerous thing.' && notices.every((n) => n.italic === 'italic'));
-  await page.evaluate(() => document.querySelector('.notice-link[data-rsvp-open]').scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await page.click('.notice-link[data-rsvp-open]');
-  await sleep(400);
-  check('noticeboard: the first notice’s link opens the RSVP slip', await page.evaluate(() => document.querySelector('[data-rsvp-dialog]').open));
-  await page.keyboard.press('Escape');
-  await sleep(300);
-  await page.evaluate(() => document.querySelector('.notice-link[href="#archives"]').scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await page.click('.notice-link[href="#archives"]');
-  const atArchives = await page.waitForFunction(() => location.hash === '#archives' && Math.abs(document.querySelector('#archives').getBoundingClientRect().top) < 160, { timeout: 4000 }).then(() => true, () => false);
-  check('noticeboard: the second notice’s link goes to the Confidential Archives', atArchives, await page.evaluate(() => `${location.hash} ${Math.round(document.querySelector('#archives').getBoundingClientRect().top)}`));
+  const NOTICES = JSON.parse(readFileSync('src/content/notices.json', 'utf8')).notices;
+  const notices = await page.evaluate(() => [...document.querySelectorAll('.notice')].map((n) => ({ title: n.querySelector('h3').textContent.trim(), date: n.querySelector('time').getAttribute('datetime'), stamp: n.querySelector('.notice-stamp')?.textContent.trim() ?? '', closing: n.querySelector('.notice-closing')?.textContent.trim(), italic: getComputedStyle(n.querySelector('.notice-closing')).fontStyle, link: n.querySelector('.notice-link')?.getAttribute('href'), linkText: n.querySelector('.notice-link')?.textContent.trim(), body: [...n.querySelectorAll('.notice-body:not(.notice-closing)')].map((el) => el.textContent.trim()).join('\n\n'), text: n.textContent })));
+  check('noticeboard: the new telegram first, then the word of caution, each word for word', notices.length === 2 && NOTICES.every((n, i) => notices[i].title === n.title && notices[i].date === n.date && notices[i].body === n.body && notices[i].closing === n.closing && notices[i].link === n.link.url && notices[i].linkText === n.link.label) && notices[0].title === 'Your file is ready' && notices[1].title === 'A Word of Caution…');
+  check('noticeboard: the expired RSVP notice is gone, and no notice asks for a reply', !notices.some((n) => /An Invitation Has Arrived|Reserve your place|28th November/.test(n.text)) && (await page.evaluate(() => document.querySelectorAll('.notice [data-rsvp-open]').length)) === 0);
+  check('noticeboard: only the telegram carries the Important stamp, and each closing sentence is in italics', notices[0].stamp === 'Important' && notices[1].stamp === '' && notices.every((n) => n.italic === 'italic'));
+  for (const index of [0, 1]) {
+    await page.evaluate(() => { history.replaceState(null, '', '#noticeboard'); });
+    await page.evaluate((i) => document.querySelectorAll('.notice-link')[i].scrollIntoView({ block: 'center', behavior: 'instant' }), index);
+    await sleep(400);
+    await (await page.$$('.notice-link'))[index].click();
+    const atArchives = await page.waitForFunction(() => location.hash === '#archives' && Math.abs(document.querySelector('#archives').getBoundingClientRect().top) < 160, { timeout: 8000 }).then(() => true, () => false);
+    check(`noticeboard: the ${index ? 'second' : 'first'} notice’s link goes to the Confidential Archives`, atArchives, await page.evaluate(() => `${location.hash} ${Math.round(document.querySelector('#archives').getBoundingClientRect().top)}`));
+  }
   const faqs = await page.evaluate(() => document.querySelectorAll('.ledger-entry').length);
   const FAQS = JSON.parse(readFileSync('src/content/faqs.json', 'utf8'));
-  const asked = await page.evaluate(() => [...document.querySelectorAll('.ledger-entry')].map((el) => el.textContent.replace(/\s+/g, ' ')));
-  check('eleven questions as the host has them: no acting question, plus what to bring and whether we are going out', faqs === 11 && FAQS.length === 11 && FAQS.every((f, i) => asked[i].includes(f.question) && asked[i].includes(f.answer)) && !asked.some((t) => /acting experience/i.test(t)) && asked.some((t) => /What should I bring\?/.test(t) && /bottle/.test(t)) && asked.some((t) => /Are we going out to an event\?/.test(t) && /poker/.test(t)));
+  const asked14 = await page.evaluate(() => [...document.querySelectorAll('.ledger-entry')].map((el) => ({ q: el.querySelector('.ledger-question').textContent.replace(/\s+/g, ' ').trim(), a: el.querySelector('.ledger-answer').textContent.replace(/\s+/g, ' ').trim() })));
+  check('the hosts’ fourteen questions and answers, in their order and word for word', faqs === 14 && FAQS.length === 14 && FAQS.every((f, i) => asked14[i].q === f.question && asked14[i].a === f.answer));
+  const pageText = await page.evaluate(() => document.body.textContent.replace(/\s+/g, ' '));
+  check('nothing on the page still promises a booklet in advance or online', !/booklet (will be )?released|released here|receive your individual character booklet|Before the event, you will receive|Booklet sealed|Further Correspondence|download your booklet/i.test(pageText) && /pocket booklet/.test(pageText));
+  check('Friday’s times agree everywhere: doors at 7 pm, the mystery at 8 pm', /from 7 pm on Friday 18 December/.test(pageText) && /Doors open at seven on Friday/.test(pageText) && /The mystery starts at 8/.test(pageText) && !/8\.30|half past|7\.30/.test(pageText));
   await page.evaluate(() => document.querySelector('.ledger-entry summary').scrollIntoView({ block: 'center', behavior: 'instant' }));
   await page.click('.ledger-entry summary');
   check('a question opens to show its answer', await page.evaluate((answer) => document.querySelector('.ledger-entry').open && document.querySelector('.ledger-answer').textContent.includes(answer), FAQS[0].answer));
@@ -379,7 +467,12 @@ const visible = (page, selector) =>
   await page.keyboard.press('Enter');
   check('questions open from the keyboard', await page.evaluate(() => document.querySelector('.ledger-entry:nth-of-type(2)').open));
   const sealed = await page.evaluate(() => ({ verdict: document.querySelector('#verdict').textContent, remember: document.querySelector('#remember').textContent, links: document.querySelectorAll('#verdict a, #remember a').length, html: document.documentElement.innerHTML }));
-  check('The Final Verdict is sealed: no voting link exists in the page', /Verdict Remains Sealed/i.test(sealed.verdict) && sealed.links === 0 && !/forms\.gle|docs\.google\.com\/forms/.test(sealed.html));
+  check('The Final Verdict is sealed: no voting link, code or result exists in the page', /Verdict Remains Sealed/i.test(sealed.verdict) && sealed.links === 0 && !/forms\.gle|docs\.google\.com\/forms/.test(sealed.html) && (await page.evaluate(() => document.querySelectorAll('#verdict img, #verdict canvas, #verdict svg.qr').length)) === 0 && SITE.voting.active === false && SITE.voting.formUrl === '');
+  check('The Verdict says that phones come out when invited', /Keep phones tucked away until we invite you to vote/.test(sealed.verdict));
+  await page.click('[data-nav-open]');
+  await sleep(300);
+  await page.click('[data-nav-menu] a[href="#verdict"]');
+  check('The Verdict can be reached from the menu', await page.waitForFunction(() => location.hash === '#verdict' && !document.querySelector('[data-nav-menu]').open && Math.abs(document.querySelector('#verdict').closest('section').getBoundingClientRect().top) < 140, { timeout: 6000 }).then(() => true, () => false));
   check('A Night to Remember is sealed until after the party', /album opens after the party/.test(sealed.remember));
   check('no script errors during use', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -454,13 +547,26 @@ const visible = (page, selector) =>
   await back.context.close();
 }
 
-// ---------- A dossier address opened directly ----------
+// ---------- A dossier address opened directly, and addresses that no longer exist ----------
 {
   const { context, page } = await visitor({ hash: '#dossier-kitty-adams' });
   await sleep(400);
   check('a dossier address opens that dossier directly', await page.evaluate(() => !document.querySelector('#dossier-kitty-adams').hidden));
-  check('opened directly, it is still redacted', await page.evaluate(() => document.querySelector('#dossier-kitty-adams [data-private]').dataset.state === 'redacted' && !document.querySelector('#dossier-kitty-adams [data-private-body]').textContent.trim()));
+  check('opened directly, it is still redacted and nothing has been fetched for it', await page.evaluate(() => document.querySelector('#dossier-kitty-adams [data-private]').dataset.state === 'redacted' && !document.querySelector('#dossier-kitty-adams [data-private-body] .private-text')?.textContent.trim()));
   await context.close();
+  for (const slug of [...RETIRED, 'nobody-at-all']) {
+    const before = server.dossierRequests.length;
+    const old = await visitor({ hash: `#dossier-${slug}` });
+    await sleep(400);
+    check(`an address for a file that is not in the register (${slug === 'nobody-at-all' ? 'mistyped' : 'retired'}) lands safely on the register`, (await old.page.evaluate(() => location.hash === '#archives' && !document.documentElement.dataset.view && [...document.querySelectorAll('[data-dossier]')].every((el) => el.hidden) && !document.querySelector('main').inert && Math.abs(document.querySelector('#archives').getBoundingClientRect().top) < 140)) && server.dossierRequests.length === before && old.errors.length === 0);
+    await old.context.close();
+  }
+  for (const g of GUESTS.filter((_, i) => i % 5 === 0)) {
+    const direct = await visitor({ hash: `#dossier-${g.slug}` });
+    await sleep(300);
+    check(`retained link still works: #dossier-${g.slug}`, await direct.page.evaluate((id) => !document.getElementById(id).hidden && location.hash === `#${id}`, `dossier-${g.slug}`));
+    await direct.context.close();
+  }
 }
 
 // ---------- Every dossier against its record (with reduced motion, so the reveal is immediate) ----------
@@ -468,31 +574,37 @@ const visible = (page, selector) =>
   const { context, page, errors } = await visitor({ width: 820, height: 1100 });
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   const wrong = [];
+  const withheldShown = [];
   for (const g of GUESTS) {
     const id = `#dossier-${g.slug}`;
+    const sample = SAMPLE.guests.find((x) => x.slug === g.slug);
     await page.evaluate((hash) => (location.hash = hash), id);
     await page.waitForFunction((s) => !document.querySelector(s).hidden && document.querySelectorAll(`${s} .rw`).length > 0, { timeout: 4000 }, id).catch(() => {});
     const before = await page.evaluate((s) => {
       const el = document.querySelector(s);
       const fact = (label) => [...el.querySelectorAll('.dossier-facts div')].find((d) => d.querySelector('dt').textContent.trim() === label)?.querySelector('dd').textContent.trim();
-      return { title: el.querySelector('h2 .sr-only').textContent.trim(), guest: fact('Guest'), role: fact('Occupation'), story: el.querySelector('.public-story')?.textContent.replace(/\s+/g, ' ').trim(), recipient: el.querySelector('.private-head .typed').textContent.trim(), body: el.querySelector('[data-private-body]').textContent.replace(/\s+/g, ' ').trim(), all: el.textContent };
+      const body = el.querySelector('[data-private-body]').cloneNode(true);
+      body.querySelectorAll('.private-heading').forEach((h) => h.remove());
+      return { title: el.querySelector('h2 .sr-only').textContent.trim(), guest: fact('Guest'), role: fact('Occupation'), status: fact('Status'), story: el.querySelector('.public-story')?.textContent.replace(/\s+/g, ' ').trim(), recipient: el.querySelector('.private-head .typed').textContent.trim(), body: body.textContent.replace(/\s+/g, ' ').trim(), all: el.textContent, alt: el.querySelector('.dossier-portrait img')?.alt ?? '' };
     }, id);
     await page.evaluate((s) => { document.querySelector(`${s} [data-private-confirm]`).click(); document.querySelector(`${s} [data-private-gate]`).requestSubmit(); }, id);
     await page.waitForFunction((s) => document.querySelector(`${s} [data-private]`).dataset.state === 'revealed', { timeout: 4000 }, id).catch(() => {});
-    const after = await page.evaluate((s) => document.querySelector(`${s} [data-private-body]`).textContent.replace(/\s+/g, ' ').trim(), id);
-    const roleLine = g.occupation !== g.publicRole ? `Role on file ${g.occupation}` : '';
+    const after = await page.evaluate((s) => ({ text: document.querySelector(`${s} [data-private-body]`).textContent.replace(/\s+/g, ' ').trim(), others: [...document.querySelectorAll('[data-private-body]')].filter((b) => !b.closest(s) && b.textContent.trim()).length }), id);
     const ok =
-      before.title === g.character && before.guest === g.guest && before.role === (g.publicRole || 'Withheld') && before.story === `“${g.publicStory}”` &&
-      before.recipient === `Classified. Recipient: ${g.guest}` && (before.body === '' || before.body === 'Role on file') &&
-      (g.occupation === g.publicRole || !before.all.includes(g.occupation)) && after === roleLine + g.privateBackstory;
+      before.title === g.character && before.guest === g.guest && before.role === (g.publicRole || 'Withheld') && before.status === WORDING.dossierStatus && before.story === `“${g.publicStory}”` &&
+      before.recipient === `Classified. Recipient: ${g.guest}` && before.body === '' && tight(after.text) === expectedFile(g.slug) && after.others === 0 && server.dossierRequests.at(-1).path === `/confidential/${g.slug}`;
     if (!ok) wrong.push(g.guest);
+    // A fuller occupation (made up, in the sample) appears only once the file is open, never on the public sheet or the portrait.
+    if (sample.occupation !== g.publicRole && (before.all.includes(sample.occupation) || before.alt.includes(sample.occupation) || !tight(after.text).startsWith(tight(`Role on file ${sample.occupation}`)))) withheldShown.push(g.guest);
   }
-  check('all 27 dossiers: right guest, character, public role and Public Story; redacted on opening; unredacting shows that guest’s own Private Backstory word for word', wrong.length === 0, wrong.join(', '));
+  check('all 24 dossiers: right guest, character, public role and Public Story; redacted on opening; unredacting fetches and shows that guest’s own file and no other, word for word', wrong.length === 0, wrong.join(', '));
+  check('a fuller occupation is shown only inside the open file, as “Role on file”', withheldShown.length === 0 && SAMPLE.guests.filter((x) => x.occupation !== x.publicRole).length === 2, withheldShown.join(', '));
+  check('Freya’s stage directions are still set apart from the speech', await page.evaluate(() => [...document.querySelectorAll('#dossier-goldie-delaney .public-story .direction')].map((el) => el.textContent).join('|') === '[Smile slowly and sultrily]|[blow a kiss to the crowd]'));
   check('with reduced motion, reveal and reseal still work', await (async () => {
     const s = '#dossier-muscle-deluca [data-private]';
     await page.evaluate((sel) => document.querySelector(`${sel} [data-private-reseal]`).click(), s);
     await sleep(200);
-    return page.evaluate((sel) => document.querySelector(sel).dataset.state === 'redacted' && !document.querySelector(`${sel} [data-private-body]`).textContent.trim(), s);
+    return page.evaluate((sel) => document.querySelector(sel).dataset.state === 'redacted' && !document.querySelector(`${sel} [data-private-body] .private-text`)?.textContent.trim(), s);
   })());
   const pictures = await page.evaluate(async () => {
     const out = [];
@@ -501,42 +613,69 @@ const visible = (page, selector) =>
       if (!img) { out.push({ id: el.id, missing: true }); continue; }
       el.hidden = false;
       await img.decode().catch(() => {});
-      out.push({ id: el.id, ok: img.naturalWidth === 640 && img.naturalHeight === 800, alt: img.alt });
+      out.push({ id: el.id, ok: img.naturalWidth === 640 && img.naturalHeight === 800, alt: img.alt, src: img.currentSrc });
       el.hidden = true;
     }
     return out;
   });
-  check('every dossier has its own portrait, upright and loading, described for screen readers', pictures.length === 27 && GUESTS.every((g) => { const p = pictures.find((x) => x.id === `dossier-${g.slug}`); return p && p.ok && p.alt === `Portrait of ${g.character}`; }), JSON.stringify(pictures.filter((x) => !x.ok).slice(0, 4)));
-  check('each portrait file is used by exactly one dossier', new Set(GUESTS.map((g) => g.portrait)).size === 27 && GUESTS.every((g) => g.portrait === `${g.slug}.jpg`));
+  check('every dossier has its own portrait, upright and loading, described by character name only', pictures.length === 24 && GUESTS.every((g) => { const p = pictures.find((x) => x.id === `dossier-${g.slug}`); return p && p.ok && p.alt === `Portrait of ${g.character}` && p.src.includes(g.slug); }), JSON.stringify(pictures.filter((x) => !x.ok).slice(0, 4)));
+  check('each portrait file is used by exactly one dossier', new Set(GUESTS.map((g) => g.portrait)).size === 24 && GUESTS.every((g) => g.portrait === `${g.slug}.jpg`));
   check('no script errors while opening every dossier', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
-// ---------- Long backstories at phone, tablet and desktop widths ----------
+// ---------- A full-length file at phone, tablet and desktop widths ----------
 for (const [label, width, height] of [['small phone', 360, 740], ['phone', 390, 844], ['tablet', 820, 1180], ['desktop', 1440, 900]]) {
-  const { context, page } = await visitor({ width, height, hash: '#dossier-jinx-jameson' });
-  const s = '#dossier-jinx-jameson';
+  const { context, page } = await visitor({ width, height, hash: '#dossier-redemption-reynolds' });
+  const s = '#dossier-redemption-reynolds';
   await page.waitForFunction((sel) => document.querySelectorAll(`${sel} .rw`).length > 0, { timeout: 4000 }, s).catch(() => {});
   const measure = () => page.evaluate((sel) => {
     const el = document.querySelector(sel);
     const body = el.querySelector('[data-private-body]');
     const sheet = el.querySelector('[data-private]').getBoundingClientRect();
-    const inside = [...body.querySelectorAll('.rw, p')].every((n) => { const r = n.getBoundingClientRect(); return r.left >= sheet.left - 1 && r.right <= sheet.right + 1; });
-    const p = body.querySelector('p:last-child');
-    return { overflow: el.scrollWidth > el.clientWidth + 1, inside, height: body.getBoundingClientRect().height, font: parseFloat(getComputedStyle(p).fontSize), measure: p.getBoundingClientRect().width };
+    const inside = [...body.querySelectorAll('.rw, p, li, h4')].every((n) => { const r = n.getBoundingClientRect(); return r.left >= sheet.left - 1 && r.right <= sheet.right + 1; });
+    const p = body.querySelector('p');
+    return { overflow: el.scrollWidth > el.clientWidth + 1, inside, height: body.getBoundingClientRect().height, font: parseFloat(getComputedStyle(p).fontSize), measure: p.getBoundingClientRect().width, clipped: [...el.querySelectorAll('h2, h3, h4')].filter((h) => h.scrollWidth > h.clientWidth + 1).length };
   }, s);
   const before = await measure();
   await page.evaluate((sel) => { document.querySelector(`${sel} [data-private-confirm]`).click(); document.querySelector(`${sel} [data-private-gate]`).requestSubmit(); }, s);
-  await page.waitForFunction((sel) => document.querySelector(`${sel} [data-private]`).dataset.state === 'revealed', { timeout: 6000 }, s).catch(() => {});
+  await page.waitForFunction((sel) => document.querySelector(`${sel} [data-private]`).dataset.state === 'revealing', { timeout: 3000 }, s).catch(() => {});
+  const during = await measure();
+  await page.waitForFunction((sel) => document.querySelector(`${sel} [data-private]`).dataset.state === 'revealed', { timeout: 8000 }, s).catch(() => {});
   const after = await measure();
-  check(`${label}: longest backstory fits its sheet, redacted and revealed, with no sideways scroll`, !before.overflow && !after.overflow && before.inside && after.inside);
-  check(`${label}: bars and text occupy the same lines`, Math.abs(before.height - after.height) < 2, `${before.height} then ${after.height}`);
+  check(`${label}: a full-length file fits its sheet, redacted and open, with no sideways scroll or clipped heading`, !before.overflow && !after.overflow && before.inside && during.inside && after.inside && before.clipped === 0 && after.clipped === 0);
+  check(`${label}: bars and text occupy the same lines`, Math.abs(during.height - after.height) < 2, `${during.height} then ${after.height}`);
   check(`${label}: text is a comfortable size and line length`, after.font >= 18 && after.measure / after.font <= 38, `${after.font}px, ${(after.measure / after.font).toFixed(1)}em`);
+  check(`${label}: the dossier scrolls all the way to the last round preview and the booklet note`, await page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    el.scrollTop = el.scrollHeight;
+    const last = el.querySelector('.private-list--rounds li:last-child').getBoundingClientRect();
+    const note = el.querySelector('.booklet-note').getBoundingClientRect();
+    return last.height > 0 && note.bottom <= innerHeight + 1 && note.top > 0 && last.bottom < note.top;
+  }, s));
+  check(`${label}: the portrait keeps its shape`, await page.evaluate((sel) => { const img = document.querySelector(`${sel} .dossier-portrait img`); const r = img.getBoundingClientRect(); return Math.abs(r.width / r.height - 0.8) < 0.02; }, s));
   check(`${label}: checkbox and buttons are large enough to tap`, await page.evaluate((sel) => {
     const el = document.querySelector(sel);
     el.querySelector('[data-private-reseal]').click();
-    return [...el.querySelectorAll('.gate-check, .private-gate .btn, .private-after .btn')].every((n) => n.hidden || n.closest('[hidden]') || n.getBoundingClientRect().height >= 44);
+    return [...el.querySelectorAll('.gate-check, .private-gate .btn, .private-after .btn, [data-dossier-back]')].every((n) => n.hidden || n.closest('[hidden]') || n.getBoundingClientRect().height >= 44);
   }, s));
+  await context.close();
+}
+
+// ---------- The invitation with its correction, on small phones ----------
+for (const [width, height] of [[360, 740], [390, 760], [820, 1180], [1440, 900]]) {
+  const { context, page } = await visitor({ width, height });
+  await sleep(300);
+  const fit = await page.evaluate(() => {
+    const box = (el) => el.getBoundingClientRect();
+    const note = box(document.querySelector('.viewer-update'));
+    const enter = box(document.querySelector('.enter'));
+    const card = box(document.querySelector('[data-card-rig]'));
+    const sound = box(document.querySelector('[data-music-toggle]'));
+    const apart = (a, b) => a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom;
+    return { shown: note.height > 0, fits: enter.bottom <= innerHeight + 1 && note.right <= innerWidth && note.left >= 0, clear: apart(note, card) && apart(note, enter) && apart(note, sound), card: Math.round(card.height) };
+  });
+  check(`${width}x${height}: the invitation, its correction and its buttons all fit one screen without overlapping`, fit.shown && fit.fits && fit.clear && fit.card >= 300, JSON.stringify(fit));
   await context.close();
 }
 

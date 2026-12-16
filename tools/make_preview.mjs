@@ -6,11 +6,16 @@
 //   - asset paths are made relative, because the page is not served from "/"
 //   - fonts are embedded in the page and the script is inlined, so the page
 //     depends on nothing but its own image files
-// Usage: npm run build && node tools/make_preview.mjs
+//   - it has no server behind it, so it cannot fetch a private file. It carries ONE made-up
+//     sample file instead, shown whichever dossier is opened. No real private file is ever
+//     put in the review copy.
+// Usage: node tools/make_preview.mjs [built folder]   (default: dist)
 import { cpSync, rmSync, readFileSync, writeFileSync, readdirSync, unlinkSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
+import { project } from '../server/dossier-core.mjs';
+import { sampleRecord } from './sample-files.mjs';
 
-const src = 'dist';
+const src = process.argv[2] || 'dist';
 const out = 'preview';
 rmSync(out, { recursive: true, force: true });
 cpSync(src, out, { recursive: true });
@@ -37,6 +42,15 @@ html = html.replace('<title>The Velvet Cellar</title>', '<title>The Velvet Cella
 // Mark the copy as a preview, so features that need the live site say so instead of pretending.
 html = html.replace('<html lang="en-GB"', '<html lang="en-GB" data-preview');
 if (!html.includes('data-preview')) throw new Error('Could not mark the page as a preview.');
+
+// The one made-up private file. The page uses it instead of asking a server (src/scripts/redaction.ts).
+if (html.includes('data-private-gate')) {
+  const guests = JSON.parse(readFileSync('src/content/guests.json', 'utf8')).guests;
+  const sample = project(sampleRecord({ ...guests[0], slug: 'preview', publicRole: 'x' }, [guests[7], guests[12], guests[17]]));
+  const json = JSON.stringify(sample).replace(/</g, '\\u003c');
+  html = html.replace('</body>', `<script type="application/json" id="dossier-sample">${json}</script></body>`);
+  if (!html.includes('id="dossier-sample"')) throw new Error('Could not add the sample file to the preview.');
+}
 
 if (html.includes('_astro/')) throw new Error('An absolute asset path survived packaging.');
 writeFileSync(join(out, 'index.html'), html);

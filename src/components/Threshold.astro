@@ -9,7 +9,9 @@ import { getImage } from 'astro:assets';
 import frontSrc from '../assets/invitation/invitation-front.png';
 import backSrc from '../assets/invitation/invitation-back.png';
 import site from '../content/site.json';
+import wording from '../content/wording.json';
 import Display from './Display.astro';
+import { dossiersReady } from '../lib/state';
 import WaxSealDefs from './WaxSealDefs.astro';
 
 const widths = [480, 800, 1200, 1800, 2381];
@@ -131,6 +133,7 @@ const cardSizes = '(min-width: 60em) 34rem, 92vw';
                 width={backSrc.width}
                 height={backSrc.height}
                 alt={site.invitation.backAlt}
+                aria-describedby={dossiersReady ? 'invitation-update' : undefined}
                 decoding="async"
                 draggable="false"
               />
@@ -145,6 +148,14 @@ const cardSizes = '(min-width: 60em) 34rem, 92vw';
       <div class="viewer-controls" data-viewer-controls>
         <Display as="h2" class="viewer-heading" text="Your Invitation" />
         <p class="viewer-hint">Turn the card to read the particulars, or select it to see it enlarged.</p>
+        {
+          dossiersReady && (
+            <p class="viewer-update" id="invitation-update">
+              <span class="typed">A change to your invitation</span>
+              {wording.invitationUpdate}
+            </p>
+          )
+        }
         <div class="viewer-row">
           <button class="btn" type="button" data-turn data-viewer-control>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">

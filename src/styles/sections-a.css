@@ -102,6 +102,31 @@
 .particulars-card .document {
   width: 100%;
 }
+/* The hosts' practical note, and any correction to the printed invitation, at the foot of the sheet. */
+.particulars-notes {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  /* clear of the RSVP button, which overlaps the foot of the sheet */
+  padding-bottom: var(--space-3);
+  border-top: 2px dotted rgb(73 5 24 / 0.4);
+  font-size: var(--step-0);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.particulars-update {
+  padding: 0.75rem 0.9rem 0.8rem;
+  border: 1px solid rgb(122 12 23 / 0.6);
+  background: rgb(246 236 214 / 0.55);
+}
+.particulars-update .typed {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--blood);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+}
 /* The RSVP: the one thing on the page a guest must not miss. Deep oxblood against
    the parchment, a bright gold frame against the dark ground, and generous in size. */
 .reserve {

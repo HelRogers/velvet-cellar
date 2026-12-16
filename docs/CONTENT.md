@@ -9,10 +9,13 @@ before it is published.
 | --- | --- | --- |
 | Date, time, address, attire, RSVP date | `src/content/site.json` → `event` | Used by the particulars, countdown and calendar links. `startsAtUtc` is the countdown's target (7 pm London on 18 December is `19:00:00Z`). `endsAt` is empty because no end time has been supplied. |
 | Invitation artwork | `src/assets/invitation/invitation-front.png`, `invitation-back.png` | Replace the files, keeping the names. Update the alt text in `site.json` → `invitation` if the wording changed. |
-| Guest register and dossiers | `src/content/guests.json` | One entry per guest, in alphabetical order of guest name: `guest`, `character`, `occupation` (the original character heading), `publicRole` (what is shown openly; shorter than `occupation`, or empty, where the heading gives away something the Public Story does not), `publicStory`, `privateBackstory`, `portrait` (file name in `src/assets/portraits/`), `booklet` (`sealed` or `released`). See `docs/CHARACTERS.md` for the corrections applied and the points awaiting the host. |
+| Guest register and dossiers | `src/content/guests.json` | Public information only. One entry per guest, in the hosts' order: `slug`, `guest`, `character`, `publicRole` (empty shows as “Withheld”), `publicStory`, `portrait` (file name in `src/assets/portraits/`), `booklet` (`on-the-night`; never `released`), optional `aliases` for the search. Private files are never added here: see `docs/PRIVATE-FILES.md`. |
+| Launch the private files | `src/content/site.json` → `dossiers.launched: true` | Takes effect only when every guest's private file is supplied outside Git. Also shows the invitation correction and the staged telegram. |
+| Hosts' wording for the dossier release | `src/content/wording.json` | The six steps and introduction, the garden house rule, dossier labels, the invitation correction, the practical note, the confirmation wording and the closed-RSVP line. |
+| Close the RSVP | `src/content/site.json` → `rsvp.open: false` | Removes every RSVP button and the reply-by date, and shows the hosts' late-changes line. The form stays registered with Netlify, so past replies are kept. |
 | Mood board photographs | `src/content/moodboards.json` + `src/assets/moodboards/<board>/` | Add the image file to the board's folder (`cellar`, `ladies` or `gentlemen`) and list it under `images` with `file`, `alt` and an optional `caption`. Order in the list is the order on the page. Any number, any proportions. |
 | Spotify playlists | `src/content/site.json` → `playlists` | Paste each playlist's link. Until then the buttons show as awaiting a link. |
-| Announcements | `src/content/notices.json` | `title`, `date` (YYYY-MM-DD), `body`, `style` (`note` or `telegram`), `important`, optional `link` (`{ "label": "", "url": "" }`), `published`. Unpublished notices are left out of the built page entirely. |
+| Announcements | `src/content/notices.json` | `title`, `date` (YYYY-MM-DD), `body`, `closing`, `style` (`note` or `telegram`), `important`, optional `link` (`{ "label": "", "url": "" }`), `published`. Unpublished notices are left out of the built page entirely. A notice with `publishWithDossiers: true` is staged: it appears when the private files are launched and supplied. |
 | Remove the specimen notices | `src/content/site.json` → `showSpecimens: false` | Do this before launch. |
 | Questions and answers | `src/content/faqs.json` | Add, remove or reorder freely. |
 | Hide the countdown after the party | `src/content/site.json` → `countdown.visible: false` | |
@@ -22,14 +25,13 @@ before it is published.
 ## What is never added
 
 - The murder mystery kit, the solution, the final narration, or any combined booklet.
-- Anything in `guests.json` beyond the Public Story and Private Backstory the host supplied for each character. The Private Backstory is obscured in the built page and shown only after the guest confirms the dossier is theirs. This is a courtesy barrier, not protection: never describe it as secure, and never add booklet text, clues or solution material to this file.
-- Booklet PDFs in this repository. They go to private storage at Release Two.
+- Anything private in `guests.json` or anywhere else in this repository: no private backstory, objectives, relationships, round previews or fuller occupations. They are supplied outside Git (`docs/PRIVATE-FILES.md`). The confirmation on a dossier is a courtesy barrier, not protection: never describe it as secure.
+- Booklets, in any form. They are printed and handed out at the door.
 
 ## Later
 
-At present every change above means a rebuild and a deploy. The small host page planned
-for after launch will let announcements, booklet releases, voting and the gallery be
-switched without one.
+Every change above means a rebuild and a deploy (about a minute, once merged into `main`
+with the hosts' approval). No host administration page has been built.
 
 ## Character portraits
 

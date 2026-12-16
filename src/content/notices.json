@@ -1,20 +1,20 @@
 {
-  "_about": "Announcements from the hosts, shown newest first (notices with the same date keep the order below). Only entries with \"published\": true are built into the page. \"body\" may hold several paragraphs separated by a blank line; \"closing\" is the sign-off line, set in italics. \"link\" takes a label and a url (a section of the site such as #archives, or a full web address); add \"opensRsvp\": true for a link that opens the RSVP slip. \"style\" is \"note\" or \"telegram\". Before launch: if the site goes live on a different day, change these dates to the launch date, and if the RSVP date changes, update the wording of the first notice.",
+  "_about": "Announcements from the hosts, shown newest first (notices with the same date keep the order below). Only entries with \"published\": true are built into the page. An entry with \"publishWithDossiers\": true is staged: it appears by itself once the dossiers are launched and every private file has been supplied (see 'dossiers' in site.json), and stays out of the page otherwise. Set its date to the day of launch. \"body\" may hold several paragraphs separated by a blank line; \"closing\" is the sign-off line, set in italics. \"link\" takes a label and a url (a section of the site such as #archives, or a full web address). \"style\" is \"note\" or \"telegram\".",
   "notices": [
     {
-      "title": "An Invitation Has Arrived",
-      "date": "2026-11-24",
-      "body": "The guest register is officially open. Discover your assigned identity, begin preparing your finest attire and kindly reserve your place at The Velvet Cellar by 28th November.",
-      "closing": "Your presence is eagerly anticipated.",
+      "title": "Your file is ready",
+      "date": "2026-12-17",
+      "body": "Doors open at seven on Friday. Before you arrive, find your portrait in the Confidential Archives. Your file tells you who you know, what you want and what to expect in each round.\n\nWe’ll give you your pocket booklet at the door. Keep it closed until the game begins at eight.",
+      "closing": "Read your own file. Be suspicious of everyone else.",
       "style": "telegram",
       "important": true,
       "link": {
-        "label": "Reserve your place",
-        "url": "#particulars",
-        "opensRsvp": true
+        "label": "Find your portrait",
+        "url": "#archives"
       },
       "image": null,
-      "published": true
+      "published": false,
+      "publishWithDossiers": true
     },
     {
       "title": "A Word of Caution…",

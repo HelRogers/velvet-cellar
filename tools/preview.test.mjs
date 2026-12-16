@@ -33,6 +33,9 @@ check('RSVP in the preview says plainly that nothing was sent', await page.evalu
 await page.evaluate(() => { document.querySelector('[data-rsvp-dialog]').close(); location.hash = '#dossier-kitty-adams'; });
 await sleep(500);
 check('the example dossier opens', await page.evaluate(() => !document.querySelector('#dossier-kitty-adams').hidden));
+await page.evaluate(() => { document.querySelector('#dossier-kitty-adams [data-private-confirm]').click(); document.querySelector('#dossier-kitty-adams [data-private-gate]').requestSubmit(); });
+await page.waitForFunction(() => document.querySelector('#dossier-kitty-adams [data-private]').dataset.state === 'revealed', { timeout: 8000 }).catch(() => {});
+check('in the preview an opened dossier shows made-up sample text, never a real file, and asks no server for one', await page.evaluate(() => { const body = document.querySelector('#dossier-kitty-adams [data-private-body]').textContent; return /Sample preview backstory/.test(body) && /sample text only/i.test(body) && document.querySelectorAll('#dossier-kitty-adams .private-list--rounds li').length === 6; }) && server.dossierRequests.length === 0);
 check('no script errors', errors.length === 0, errors.join(' | '));
 await browser.close();
 server.close();
