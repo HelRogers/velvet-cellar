@@ -49,6 +49,12 @@ check('every file has a backstory, objectives, relationships and six numbered pr
 const strangers = PRIVATE.guests.filter((g) => g.relationships.some((r) => { const other = REGISTER.guests.find((x) => x.guest === r.guest); return !other || other.character !== r.character || other.slug === g.slug; }));
 check('every relationship names an active player by their real name and their character', strangers.length === 0, names(strangers));
 
+// ---------- The packed set the live site serves ----------
+const { default: committed } = await import('../server/dossier-files.mjs');
+const { unpack } = await import('../server/dossier-core.mjs');
+const stale = PRIVATE.guests.filter((g) => !committed[g.slug] || JSON.stringify(unpack(committed[g.slug])) !== JSON.stringify(project(g)));
+check('the packed set served by the live site matches the source for all 24, and holds nobody else', stale.length === 0 && Object.keys(committed).length === 24, names(stale));
+
 // ---------- Nothing private is in the built site ----------
 const files = (folder) => readdirSync(folder, { withFileTypes: true }).flatMap((entry) => (entry.isDirectory() ? files(join(folder, entry.name)) : [join(folder, entry.name)]));
 const shipped = files(out);

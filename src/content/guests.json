@@ -1,5 +1,5 @@
 {
-  "_about": "The guest register: 24 players, in the order supplied by the host on 16 December 2026. Public information only. 'publicRole' is what the site shows openly; an empty value is shown as “Withheld”. 'aliases' are other names a guest might type into the search. 'booklet' is 'on-the-night': the printed pocket booklets are handed out at the door, never published here. Each guest's private file (backstory, objectives, relationships and round previews) is NOT kept in this repository or written into the page. It is supplied outside Git and sent one file at a time when a guest confirms a dossier is theirs (see docs/PRIVATE-FILES.md).",
+  "_about": "The guest register: 24 players, in the order supplied by the host on 16 December 2026. Public information only. 'publicRole' is what the site shows openly; an empty value is shown as “Withheld”. 'aliases' are other names a guest might type into the search. 'booklet' is 'on-the-night': the printed pocket booklets are handed out at the door, never published here. Each guest's private file (backstory, objectives, relationships and round previews) is NOT kept in this file or written into the page. It is sent one file at a time when a guest confirms a dossier is theirs (see docs/PRIVATE-FILES.md).",
   "registerSize": 24,
   "retired": [
     "maggie-sinclair",

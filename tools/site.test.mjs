@@ -63,6 +63,8 @@ const builtFiles = (folder) => readdirSync(folder, { withFileTypes: true }).flat
   const text = shipped.filter((file) => /\.(html|js|css|json|txt|ics)$/.test(file) || file.endsWith('_headers')).map((file) => readFileSync(file, 'utf8')).join('\n');
   check('the three retired files are gone from the built site: no register entry, dossier, portrait or mention', RETIRED.length === 3 && RETIRED.every((slug) => !text.includes(slug) && !shipped.some((file) => file.includes(slug))) && !/Olivia S|Catherine|Emily/.test(HTML));
   check('no private file is built into the site: not in the page, a script or any other file', !/Sample [a-z-]+ (backstory|first|second|third|fourth|sample|fuller)/.test(text) && !text.includes('fuller occupation') && !/data-sealed=|privateBackstory|roundPreview|VC_FILE_/.test(text));
+  const PACKED = Object.values((await import('../server/dossier-files.mjs')).default);
+  check('the packed private files are not in the website’s own files either: they are only ever sent one at a time, on confirmation', PACKED.length === 24 && !PACKED.some((value) => text.includes(value.slice(0, 48)) || text.includes(value.slice(200, 248))) && !shipped.some((file) => /dossier-files|dossier-core/.test(file)));
   check('the build holds no booklet, evidence or other document', !shipped.some((file) => /\.(pdf|docx?|zip)$/i.test(file)));
   check('the supplied screenshots are not part of the site', !/IMG_90|c81b0697|4f8fd6ce|e7c2869c/.test(HTML));
 }

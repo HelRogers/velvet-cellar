@@ -3,7 +3,7 @@
 // The site can be in several states (dossiers launched or not, RSVP open or closed, voting sealed
 // or open). Each is built into its own folder under scratch/builds, using the local-only overrides
 // described in src/lib/state.ts, so the real settings in src/content/site.json are never touched.
-// The private files used are made-up samples (tools/sample-files.mjs).
+// The browser tests are served made-up sample files (tools/sample-files.mjs), never the real ones.
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -15,14 +15,13 @@ writeFileSync(SAMPLE, JSON.stringify(sampleFile(JSON.parse(readFileSync('src/con
 
 // Start from a clean slate: none of the overrides may leak in from the shell.
 const base = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(VELVET_|VC_FILE_|NETLIFY$)/.test(key)));
-const supplied = { VELVET_PRIVATE_FILE: SAMPLE };
 export const DUMMY_FORM = 'https://example.org/dummy-voting-form';
 const builds = {
-  live: supplied, // exactly as committed, with every private file supplied: what guests see
-  'rsvp-open': { ...supplied, VELVET_RSVP: 'open' }, // the same, with the RSVP book reopened: the reservation slip must keep working
-  'launched-without-files': {}, // exactly as committed, but nothing supplied: must fail closed
-  staged: { ...supplied, VELVET_LAUNCHED: '0' }, // files supplied but the dossiers switched off: must fail closed
-  'voting-open': { ...supplied, VELVET_VOTING_URL: DUMMY_FORM },
+  live: {}, // exactly as committed: what guests see
+  'rsvp-open': { VELVET_RSVP: 'open' }, // the same, with the RSVP book reopened: the reservation slip must keep working
+  'launched-without-files': { VELVET_NO_FILES: '1' }, // as if no private files had been supplied: must fail closed
+  staged: { VELVET_LAUNCHED: '0' }, // files supplied but the dossiers switched off: must fail closed
+  'voting-open': { VELVET_VOTING_URL: DUMMY_FORM },
 };
 
 const run = (label, command, args, env = base) => {

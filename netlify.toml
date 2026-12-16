@@ -3,8 +3,7 @@
 # Netlify builds the main branch of the GitHub repository automatically.
 # Response headers for the static site live in public/_headers.
 # The one function (netlify/functions/dossier.mjs) hands a guest their private
-# file when they confirm a dossier is theirs. The files themselves are supplied
-# outside Git: see docs/PRIVATE-FILES.md.
+# file when they confirm a dossier is theirs: see docs/PRIVATE-FILES.md.
 
 [build]
   command = "npm run build"

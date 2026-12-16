@@ -11,9 +11,11 @@ These replace anything below that says otherwise.
   are handed out at the door. No booklet, evidence, script, outcome or game-night dialogue
   belongs on the site.
 - **Expanded dossiers instead.** Each dossier's private file holds the private backstory,
-  objectives, relationships and six round previews. It is supplied outside Git and sent one
-  file at a time on confirmation. See `docs/PRIVATE-FILES.md`. Still trust-based, still
-  never described as security.
+  objectives, relationships and six round previews. It is sent one file at a time on
+  confirmation and is never part of the website's own files. By the hosts' decision the
+  files are kept packed in this public repository. See `docs/PRIVATE-FILES.md`. Still
+  trust-based, still never described as security.
+- **RSVP closed** on 16 December 2026. The form stays registered so past replies are kept.
 - **The site is deployed from GitHub** (`main`), so serverless functions are available.
   One is used: `netlify/functions/dossier.mjs`.
 - **The Verdict is always in the navigation.** Voting itself stays sealed until the hosts

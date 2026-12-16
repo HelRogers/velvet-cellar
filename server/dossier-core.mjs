@@ -1,7 +1,7 @@
 // The private half of a dossier, served one file at a time.
 //
 // A guest's private file (backstory, objectives, relationships, round previews)
-// is never part of the built page and never kept in this repository. When a
+// is never part of the built page or of any file the website serves. When a
 // guest ticks the confirmation on a dossier, the page asks for that one file
 // by its address and this module answers with that one record.
 //
@@ -10,9 +10,9 @@
 // here should ever be described as security.
 //
 // The same code answers on the live site (netlify/functions/dossier.mjs, with
-// the records supplied as Netlify environment variables) and in local previews
-// and tests (tools/serve.mjs, with the records read from a file kept outside
-// the checkout). See docs/PRIVATE-FILES.md.
+// the records held in server/dossier-files.mjs) and in local previews and
+// tests (tools/serve.mjs, with records read from a separate file, which in the
+// automated tests is made-up sample text). See docs/PRIVATE-FILES.md.
 import { existsSync, readFileSync } from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 
@@ -51,7 +51,7 @@ export const isComplete = (file) =>
   Array.isArray(file.knows) && file.knows.length > 0 &&
   Array.isArray(file.rounds) && file.rounds.length === 6;
 
-/** One file as a single line of text, small enough for an environment variable. */
+/** One file as a single line of compressed text. Compact, and not readable at a glance; it is not encryption. */
 export const pack = (file) => gzipSync(Buffer.from(JSON.stringify(file), 'utf8'), { level: 9 }).toString('base64');
 export const unpack = (value) => JSON.parse(gunzipSync(Buffer.from(value, 'base64')).toString('utf8'));
 
@@ -64,7 +64,12 @@ export function fileProvider(path) {
   };
 }
 
-/** Records from environment variables, one per guest (the live site). `read` returns a variable's value. */
+/** Records from the packed set kept in server/dossier-files.mjs (the live site): an object of slug to packed file. */
+export function packedProvider(files) {
+  return (slug) => (Object.hasOwn(files ?? {}, slug) && files[slug] ? unpack(files[slug]) : null);
+}
+
+/** Records from environment variables, one per guest (an alternative that keeps them out of Git). `read` returns a variable's value. */
 export function envProvider(read) {
   return (slug) => {
     const value = read(envKey(slug));

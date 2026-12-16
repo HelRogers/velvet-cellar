@@ -1,23 +1,22 @@
-// Prepares the private files for the live site: one line of text per guest, to be stored as a
-// Netlify environment variable (VC_FILE_<SLUG>). Run only once the hosts have approved it.
+// Writes server/dossier-files.mjs: one packed private file per guest, as the live site serves them.
 //
-//   VELVET_PRIVATE_FILE=/path/outside/the/repo/guests.json node tools/pack-private.mjs /path/outside/the/repo/netlify-env.json
+//   VELVET_PRIVATE_FILE=/path/to/guests.json node tools/pack-private.mjs
 //
-// Both paths must be outside the checkout, and the output must never be committed, pasted into a
-// chat or logged. This script prints names and sizes only, never a file's contents.
+// The source (the hosts' full private records) stays outside the repository. Only what a dossier
+// shows is packed. By the hosts' decision of 16 December 2026 the packed files are kept in this
+// public repository; they are compressed, not encrypted, and must not be described as protected.
+// This script prints names and sizes only, never a file's contents.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { envKey, isComplete, pack, project, unpack } from '../server/dossier-core.mjs';
+import { isComplete, pack, project, unpack } from '../server/dossier-core.mjs';
 
-const here = resolve('.') + '/';
 const source = process.env.VELVET_PRIVATE_FILE && resolve(process.env.VELVET_PRIVATE_FILE);
-const target = process.argv[2] && resolve(process.argv[2]);
-if (!source || !existsSync(source) || !target) {
-  console.log('Usage: VELVET_PRIVATE_FILE=<private records> node tools/pack-private.mjs <output file>');
+if (!source || !existsSync(source)) {
+  console.log('Usage: VELVET_PRIVATE_FILE=<private records> node tools/pack-private.mjs');
   process.exit(1);
 }
-if (source.startsWith(here) || target.startsWith(here)) {
-  console.log('Refused: both files must be kept outside the repository.');
+if (source.startsWith(resolve('.') + '/')) {
+  console.log('Refused: keep the full private records outside the repository.');
   process.exit(1);
 }
 const register = JSON.parse(readFileSync('src/content/guests.json', 'utf8')).guests;
@@ -32,8 +31,18 @@ for (const guest of register) {
   }
   const value = pack(file);
   if (JSON.stringify(unpack(value)) !== JSON.stringify(file)) throw new Error('A packed file did not survive the round trip.');
-  out[envKey(guest.slug)] = value;
+  out[guest.slug] = value;
 }
-writeFileSync(target, JSON.stringify(out, null, 1), { mode: 0o600 });
+const lines = [
+  "// The private half of each dossier, one packed file per guest. Written by tools/pack-private.mjs.",
+  "// Do not edit by hand, and do not unpack out of curiosity: these are the players' secrets.",
+  "// Served one at a time by netlify/functions/dossier.mjs when a guest confirms a dossier is theirs.",
+  "// Compressed, not encrypted. Kept here by the hosts' decision of 16 December 2026 (docs/PRIVATE-FILES.md).",
+  'export default {',
+  ...Object.entries(out).map(([slug, value]) => `  ${JSON.stringify(slug)}: ${JSON.stringify(value)},`),
+  '};',
+  '',
+];
+writeFileSync('server/dossier-files.mjs', lines.join('\n'));
 const sizes = Object.values(out).map((value) => value.length);
-console.log(`${Object.keys(out).length} files packed. Largest ${Math.max(...sizes)} characters, ${sizes.reduce((a, b) => a + b, 0)} in total.`);
+console.log(`${Object.keys(out).length} files packed into server/dossier-files.mjs. Largest ${Math.max(...sizes)} characters, ${sizes.reduce((a, b) => a + b, 0)} in total.`);

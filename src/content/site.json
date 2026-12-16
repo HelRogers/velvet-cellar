@@ -28,7 +28,7 @@
     "visible": true
   },
   "dossiers": {
-    "_about": "'launched' switches on the private files in the Confidential Archives, the invitation correction and the staged noticeboard telegram. It only takes effect when every guest's private file has been supplied outside Git (docs/PRIVATE-FILES.md); otherwise the site fails closed and shows none of them.",
+    "_about": "'launched' switches on the private files in the Confidential Archives, the invitation correction and the launch telegram. It only takes effect when a complete private file is present for every guest (docs/PRIVATE-FILES.md); otherwise the site fails closed and shows none of them.",
     "launched": true
   },
   "playlists": {

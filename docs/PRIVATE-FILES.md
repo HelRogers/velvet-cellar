@@ -1,18 +1,31 @@
-# Private files: how they are kept out of the site and the repository
+# Private files: where they are kept and how a guest reads theirs
 
 From the release of 16 December 2026 each dossier has a private file: the character's
 private backstory, what they want, who they know, and a short preview of each of the six
 rounds. The printed pocket booklets are handed out at the door and are never published.
 
-## The rule
+## The hosts' decision (16 December 2026)
 
-The private files are **not** in this repository, **not** in the built page, and **not**
-in any script or data file the site serves. The repository is public, so anything
-committed here can be read by anyone.
+The private files are kept **in this repository**, in `server/dossier-files.mjs`, in packed
+form (compressed, so not readable at a glance). The repository is public. The hosts were
+told that anyone who finds the repository and goes looking could unpack and read them, and
+decided that is acceptable, on one condition: **nothing on the website itself may reveal a
+private file except through the tick box on that guest's own dossier.**
 
-`src/content/guests.json` holds public information only (name, character, public role,
-Public Story, portrait). Earlier versions of that file in the Git history do contain the
-previous, shorter private backstories. That history has been left as it is.
+Packing is not encryption. Never describe the packed files, the tick box, the redaction or
+the unlisted address as security, protection or a password.
+
+Earlier versions of `src/content/guests.json` in the Git history also contain the previous,
+shorter private backstories. That history has been left as it is.
+
+## What the website does and does not hold
+
+- `src/content/guests.json` holds public information only (name, character, public role,
+  Public Story, portrait).
+- The built website (`dist/`) contains **no** private file: not in the page, not in a
+  script, not as a data file. The tests check this on every run.
+- The private files are bundled only into the one server function, which hands them out one
+  at a time. There is no address that returns more than one file.
 
 ## How a guest reads their file
 
@@ -25,51 +38,38 @@ previous, shorter private backstories. That history has been left as it is.
 5. Resealing, leaving the dossier, opening another dossier or refreshing the page throws
    the file away. Opening it again fetches it again.
 
-The code that answers the request is `server/dossier-core.mjs`. On the live site it runs
-as the Netlify function `netlify/functions/dossier.mjs`. In local previews and tests the
-same code runs inside `tools/serve.mjs`.
+The code that answers is `server/dossier-core.mjs`. On the live site it runs as the Netlify
+function `netlify/functions/dossier.mjs`. In local previews and tests the same code runs
+inside `tools/serve.mjs`, where the automated tests feed it made-up sample files
+(`tools/sample-files.mjs`), never the real ones.
 
-## This is not access control
+## Changing a private file
 
-Anyone who has the site's address can tick the box on any dossier and read it. That was
-equally true of the redaction used before. The hosts chose a trust-based approach for a
-party of friends. Never describe the tick box, the redaction or the unlisted address as
-security, protection or a password.
-
-What the arrangement does achieve:
-
-- the files are not in the public repository;
-- they cannot be found by reading the page source or a script;
-- they cannot be fetched in bulk: there is no address that returns more than one file;
-- if the files are missing, the site fails closed (see below).
-
-## Where the files live
-
-| Where | How |
-| --- | --- |
-| Local preview and tests | One JSON file kept **outside** the checkout, named in `VELVET_PRIVATE_FILE`. `npm run check` never uses it: the automated tests use made-up sample files (`tools/sample-files.mjs`). |
-| Live site (proposed, needs the hosts' approval) | One Netlify environment variable per guest, `VC_FILE_<SLUG>`, set on the project outside Git. `tools/pack-private.mjs` prepares the values. They are visible to whoever can sign in to the Netlify account, and to nobody through the repository. No cost. |
-
-To check the real files against what the site shows (local only, prints no private text):
+The hosts' full private records are **not** in the repository and stay outside it. To
+change what the site serves, edit the full records, then:
 
 ```sh
+VELVET_PRIVATE_FILE=/path/outside/the/repo/guests.json node tools/pack-private.mjs
 VELVET_PRIVATE_FILE=/path/outside/the/repo/guests.json node tools/private-verify.mjs
 ```
+
+The first rewrites `server/dossier-files.mjs`. The second compares all 24 dossiers, as the
+site shows them, with the source, and prints no private text.
 
 ## Failing closed
 
 The dossiers are "ready" only when **both** are true:
 
 - `dossiers.launched` is `true` in `src/content/site.json`, and
-- every guest's file is supplied (checked at build time; only its presence is checked).
+- a complete file is present for every guest in the register.
 
 If either is missing, the build leaves out the confirmation gate, the "Dossier ready"
-labels, the correction to the invitation and the staged noticeboard telegram, and each
-dossier says its file is still being prepared. If a file goes missing after launch, the
-request is refused and the dossier says the file has not reached the archive.
+labels, the correction to the invitation and the launch telegram, and each dossier says
+its file is still being prepared. If the function cannot answer, the dossier stays
+redacted and says so.
 
 ## Never add
 
-- A combined file of everyone's private information, anywhere the site can serve it.
-- Booklet PDFs, clues, evidence, scripts, the narration or the solution.
+- The private files to anything the website serves directly (`src/`, `public/`, the page).
+- Booklets, clues, evidence, scripts, the narration or the solution, anywhere.
 - Real private text in tests, screenshots, logs or documentation. Use the sample files.

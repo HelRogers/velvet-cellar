@@ -7,14 +7,16 @@
  * On Netlify the overrides are ignored: the live site is built from
  * site.json alone.
  *
- *   VELVET_PRIVATE_FILE   path to the private records, kept outside the checkout
+ *   VELVET_PRIVATE_FILE   path to a file of private records to check instead (the tests use made-up samples)
+ *   VELVET_NO_FILES=1     build as if no private files had been supplied at all
  *   VELVET_LAUNCHED=1     build as if the dossiers had been launched (or =0, as if they had not)
  *   VELVET_RSVP=closed    build with the RSVP book closed (or =open)
  *   VELVET_VOTING_URL=…   build with voting open, pointing at this address
  */
 import site from '../content/site.json';
 import register from '../content/guests.json';
-import { envProvider, fileProvider, suppliesAll } from '../../server/dossier-core.mjs';
+import { envProvider, fileProvider, packedProvider, suppliesAll } from '../../server/dossier-core.mjs';
+import files from '../../server/dossier-files.mjs';
 
 const env = process.env;
 const local = env.NETLIFY !== 'true';
@@ -22,10 +24,12 @@ const override = (name: string) => (local ? env[name] : undefined);
 
 const slugs = register.guests.map((guest) => guest.slug);
 
-/** Every guest's private file is in place, either on Netlify or in the local file. Only presence is checked. */
+/** Every guest's private file is in place. Only presence is checked: nothing from a file is ever written into the page. */
 export const privateFilesSupplied =
-  suppliesAll(envProvider((key: string) => env[key]), slugs) ||
-  (Boolean(override('VELVET_PRIVATE_FILE')) && suppliesAll(fileProvider(override('VELVET_PRIVATE_FILE')), slugs));
+  override('VELVET_NO_FILES') !== '1' &&
+  (suppliesAll(packedProvider(files), slugs) ||
+    suppliesAll(envProvider((key: string) => env[key]), slugs) ||
+    (Boolean(override('VELVET_PRIVATE_FILE')) && suppliesAll(fileProvider(override('VELVET_PRIVATE_FILE')), slugs)));
 
 /** The private files are switched on AND supplied. If either is missing the site fails closed. */
 const launched = override('VELVET_LAUNCHED') ? override('VELVET_LAUNCHED') === '1' : site.dossiers.launched;

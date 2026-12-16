@@ -4,8 +4,8 @@
 supplied on 16 December 2026. Each record has the guest's name, the character, the public
 role, the Public Story in the character's own words, and the portrait file.
 
-Nothing in this file, or in the site, concerns the solution to the mystery. Private
-character material is not kept in this repository (see `docs/PRIVATE-FILES.md`).
+Nothing in this file, or in the site, concerns the solution to the mystery. Each guest's
+private dossier file is kept separately and packed (see `docs/PRIVATE-FILES.md`).
 
 ## The cast
 
@@ -31,7 +31,7 @@ left as written and never linked.
 
 ## Public roles
 
-`publicRole` is the only occupation the repository holds, and the only one the register,
+`publicRole` is the only occupation `guests.json` holds, and the only one the register,
 the public sheet and the portraits ever show. Two are empty and are shown as “Withheld”.
 Four others are shorter than the character's full heading. Where a fuller occupation
 exists it is part of the private file and is shown, as “Role on file”, only after the

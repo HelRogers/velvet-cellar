@@ -7,13 +7,13 @@ The approved specification is kept in `docs/specification/`. Read it before chan
 
 ## Status
 
-Live at `https://the-velvet-cellar.netlify.app` since 24 November 2026 (Release One,
-version 0.6.0). Netlify builds the `main` branch automatically.
+Live at `https://the-velvet-cellar.netlify.app` since 24 November 2026. Netlify builds the
+`main` branch automatically.
 
 | Release | Scope | State |
 | --- | --- | --- |
-| One | Invitation, particulars, RSVP, register, mood boards, radio, noticeboard, questions | Live (0.6.0) |
-| Dossier release | 24 players, expanded online dossiers, simplified instructions, new questions and notices. Printed pocket booklets are handed out on the night instead of being published. | Built on `develop` (0.7.0), awaiting the hosts' approval. See `docs/PRIVATE-FILES.md`. |
+| One | Invitation, particulars, RSVP, register, mood boards, radio, noticeboard, questions | Live since 24 Nov 2026 |
+| Dossier release | 24 players, expanded online dossiers, simplified instructions, new questions and notices, RSVP closed. Printed pocket booklets are handed out on the night instead of being published. | Approved and released 16 Dec 2026 (0.7.0). See `docs/PRIVATE-FILES.md`. |
 | On the night | Voting (The Final Verdict) | Built and sealed. Opened only on the hosts' instruction. |
 | Afterwards | Photo gallery (A Night to Remember) | Built and sealed. |
 
@@ -21,8 +21,9 @@ version 0.6.0). Netlify builds the `main` branch automatically.
 
 1. **No spoilers.** The murder mystery kit, its solution, the final narration and private
    character material never enter this repository, the hosting storage or any preview.
-   Private character files are supplied outside Git and never committed (`docs/PRIVATE-FILES.md`).
-   Printed booklets are handed out on the night and are never published.
+   Each guest's private dossier file is the one exception, by the hosts' decision: it is kept
+   packed in `server/dossier-files.mjs` and is never part of the website's own files
+   (`docs/PRIVATE-FILES.md`). Printed booklets are handed out on the night and are never published.
 2. **Nothing invented.** Guest names, character text, mood board images, links and party
    arrangements come only from the host.
 3. **Nothing published or paid for without the host's explicit approval.**
@@ -50,8 +51,8 @@ The tests use the Chrome already installed on the machine (`/usr/bin/google-chro
   `main` without the hosts' explicit approval.
 - `develop` is where work happens. It is previewed locally and in a private review copy.
 - Restore points for each approved checkpoint are kept as `restore/…` branches.
-- The repository is public. Never commit private character material, the murder mystery
-  kit, booklets, clues, the narration or the solution.
+- The repository is public. Never commit the murder mystery kit, booklets, clues, the
+  narration, the solution or the hosts' full private records.
 
 ## Where things live
 

@@ -1,7 +1,8 @@
 // Tests for the code that hands out a guest's private file (server/dossier-core.mjs),
 // which is the same code the live site's function runs. Sample data only.
 import { readFileSync } from 'node:fs';
-import { envKey, envProvider, isComplete, pack, project, respond, suppliesAll, unpack } from '../server/dossier-core.mjs';
+import { envKey, envProvider, isComplete, pack, packedProvider, project, respond, suppliesAll, unpack } from '../server/dossier-core.mjs';
+import committed from '../server/dossier-files.mjs';
 import { sampleFile } from './sample-files.mjs';
 
 const REGISTER = JSON.parse(readFileSync('src/content/guests.json', 'utf8'));
@@ -29,6 +30,12 @@ const sizes = Object.values(env).map((value) => value.length);
 check('every packed file is comfortably within the size of one environment variable', Math.max(...sizes) < 4000, `largest ${Math.max(...sizes)} characters`);
 check('variable names are derived from the dossier address', envKey('kitty-adams') === 'VC_FILE_KITTY_ADAMS' && envKey('vivi-st-james') === 'VC_FILE_VIVI_ST_JAMES');
 check('all 24 files are recognised as supplied; one missing or incomplete file is not', suppliesAll(provider, REGISTER.guests.map((g) => g.slug)) && !suppliesAll(envProvider((key) => (key === envKey(first.slug) ? undefined : env[key])), REGISTER.guests.map((g) => g.slug)) && !isComplete({ ...projected, rounds: projected.rounds.slice(0, 5) }) && !suppliesAll(envProvider(() => 'not a packed file'), [first.slug]));
+
+// The arrangement in use: a packed set keyed by dossier address (server/dossier-files.mjs).
+const set = Object.fromEntries(SAMPLE.guests.map((g) => [g.slug, pack(project(g))]));
+const fromSet = packedProvider(set);
+check('a packed set hands out each guest’s own file and nothing for an unknown or inherited name', JSON.stringify(fromSet(first.slug)) === JSON.stringify(projected) && fromSet('nobody-here') === null && fromSet('constructor') === null && fromSet('__proto__') === null && packedProvider(undefined)(first.slug) === null);
+check('the committed set holds a complete file for each of the 24 registered players and for nobody else (contents not inspected)', suppliesAll(packedProvider(committed), REGISTER.guests.map((g) => g.slug)) && Object.keys(committed).join() === REGISTER.guests.map((g) => g.slug).join());
 
 const ok = await ask(`/confidential/${first.slug}`);
 const sent = await ok.json();
