@@ -24,13 +24,19 @@ await sleep(900);
 check('invitation images load from the copy\'s own files', await page.evaluate(() => [...document.querySelectorAll('.card-face img')].every((i) => i.naturalWidth > 0)));
 check('the copy requests nothing outside its own folder', stray.length === 0, stray.join(', '));
 check('the calendar file is marked as live-site only', await page.evaluate(() => !document.querySelector('a[href$=".ics"]') && /live site/.test(document.querySelector('.live-only-note')?.textContent ?? '')));
-await page.evaluate(() => document.querySelector('[data-rsvp-open]').click());
-await page.type('#rsvp-name', 'Preview Guest');
-await page.click('input[name=attending][value="Attending"]');
-await page.click('[data-rsvp-submit]');
-await sleep(400);
-check('RSVP in the preview says plainly that nothing was sent', await page.evaluate(() => /Nothing has been sent/.test(document.querySelector('[data-rsvp-error]').textContent) && document.querySelector('[data-rsvp-result]').hidden) && server.posts.length === 0);
-await page.evaluate(() => { document.querySelector('[data-rsvp-dialog]').close(); location.hash = '#dossier-kitty-adams'; });
+// The reservation slip, while the RSVP book is open. Once the hosts close it there is no slip to test.
+if (await page.$('[data-rsvp-open]')) {
+  await page.evaluate(() => document.querySelector('[data-rsvp-open]').click());
+  await page.type('#rsvp-name', 'Preview Guest');
+  await page.click('input[name=attending][value="Attending"]');
+  await page.click('[data-rsvp-submit]');
+  await sleep(400);
+  check('RSVP in the preview says plainly that nothing was sent', await page.evaluate(() => /Nothing has been sent/.test(document.querySelector('[data-rsvp-error]').textContent) && document.querySelector('[data-rsvp-result]').hidden) && server.posts.length === 0);
+  await page.evaluate(() => document.querySelector('[data-rsvp-dialog]').close());
+} else {
+  check('the RSVP book is closed: no slip is offered and the late-changes line is shown', await page.evaluate(() => !document.querySelector('[data-rsvp-dialog]') && /message Carys or Tom directly/.test(document.querySelector('[data-rsvp-closed]')?.textContent ?? '')) && server.posts.length === 0);
+}
+await page.evaluate(() => { location.hash = '#dossier-kitty-adams'; });
 await sleep(500);
 check('the example dossier opens', await page.evaluate(() => !document.querySelector('#dossier-kitty-adams').hidden));
 await page.evaluate(() => { document.querySelector('#dossier-kitty-adams [data-private-confirm]').click(); document.querySelector('#dossier-kitty-adams [data-private-gate]').requestSubmit(); });
