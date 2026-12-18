@@ -7,13 +7,31 @@ body.stage #screen {position:fixed;inset:0;margin:auto;width:min(100vw,177.777dv
 body.stage main{visibility:hidden}body.stage #screen,body.stage #screen *{visibility:visible}
 #unlock{position:absolute;bottom:15%;left:20%;width:60%;z-index:5}
 #screen:fullscreen{height:100%;width:100%;display:grid;place-items:center}
+
+main{padding-bottom:125px}#deck>*{min-width:0}#phone header{margin:0}#error:not(:empty){position:sticky;bottom:68px;padding:10px;background:#421325;color:#ffdf99;z-index:10;text-align:center}
+#controls h2{font-size:clamp(22px,3vw,30px);line-height:1.2}
+#controls .gold{min-height:55px;width:100%;font-size:19px}
+#time{font:tabular-nums 25px Georgia;color:#ffde99;font-variant-numeric:tabular-nums}
+#schedule div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ad874944;padding:5px}
+#board{background:radial-gradient(ellipse at 50% 110%,#983747,#4a0b24 55%,#210a16);isolation:isolate;overflow:hidden}
+#board:before,#board:after{content:"";position:absolute;inset:8% 4%;border:1px solid #d6b36a66;pointer-events:none;z-index:-1}
+#board:after{inset:auto -25% -134%;height:180%;border-radius:50%;background:repeating-conic-gradient(#f5d0782a 0deg .15deg,transparent .25deg 6deg);animation:sweep 90s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+#board strong{font-size:5.5cqw;margin:.4em 0}#board svg{width:29cqw;height:29cqw}
+#board:has(svg) strong{margin:0 0 1cqw;font-size:4cqw}
+#board:has(svg) small{display:none}
+#clock{bottom:3%;right:3%}#clock:empty{display:none}
+#role,#phase{display:block}#hint,#audioState,#linkState{font:14px/1.45 system-ui;color:#f2daba;margin:.4em 0}
+#phone details{padding:12px}#tally{scroll-margin:16px}
+@media(max-width:600px){header{padding:7px}header small:first-child{display:none}h1{font-size:28px}main{padding-bottom:130px}}
 </style>
 <main><header><small>Est. 1925　 •　 Bristol</small><h1>The Velvet Cellar</h1><small id=role>Private broadcast</small></header>
 <div id=guest hidden></div><div id=phone hidden></div>
-<div id=load><section><h2>Set up the wireless</h2><p>Choose the private show file on this iPad or laptop. Audio, films and photographs play here and stay on this device.</p><input type=file id=file><div id=msg></div></section></div>
+<div id=load><section><h2>Set up the wireless</h2><p>Choose the private show file on this iPad or laptop. Audio, films and photographs play here and stay on this device.</p><input type=file id=file><div id=msg></div><p>After a refresh, choose the same file to recover your position.</p></section></div>
 <div id=host hidden><div id=deck><div><div id=screen><video playsinline id=film></video><div hidden id=board></div><div id=clock></div><button class=gold id=unlock hidden>Tap to enable playback</button></div><progress id=progress value=0 max=1></progress><div class=row><button id=tv>Open audience screen ↗</button><button id=full>Audience view · this device</button></div><p id=out></p><p id=guide></p></div>
-<div><div id=controls></div><details><summary>Jump to a cue</summary><select id=list></select><button id=jump>Play selection</button></details>
-<details><summary>Phone remote · private</summary><p>Scan privately on your phone. Keep this code off the projector.</p><div id=pair></div><div id=paired></div><button id=link>Connect remote</button></details></div></div></div>
-<div id=extra hidden><details><summary>Clocks & music</summary><div class=row id=timers></div></details>
-<details><summary>Private tally & announcements</summary><p>Refresh after voting. Check ties and edit names before revealing each screen.</p><button id=count>Get totals</button><div id=results></div><div id=fields></div><div class=row><button id=sus>Reveal suspect</button><button id=aw>Reveal awards</button></div></details></div>
-<div id=error role=status></div></main><script src=qr.js></script><script src=app.js></script></html>
+<div><button id=arm class=gold>Enable sound & test bell</button><div id=controls></div><details><summary>Advanced · Jump to a cue</summary><select id=list></select><button id=jump>Play selection</button></details>
+<details><summary>Pair phone or iPad · private</summary><p>Scan privately on your phone. Keep this code off the projector.</p><div id=pair></div><div id=paired></div><button id=link>Connect remote</button></details></div></div></div>
+<div id=extra hidden><details open id=plan><summary>Evening schedule · estimated</summary><div id=schedule></div><p id=shift></p></details><details><summary>Advanced · clocks, sound & recovery</summary><p>Set a fresh countdown. During investigations use +5 to extend the existing clock.</p><div class=row id=timers></div></details>
+<details id=tally><summary>Private tally & announcements</summary><p>Refresh after voting. Check ties and edit names before revealing each screen.</p><button id=count>Get totals</button><div id=results></div><div id=fields></div><div class=row><button id=sus>Reveal suspect</button><button id=aw>Reveal awards</button></div></details></div>
+<div id=error role=status></div></main><script src=/show/qr.js></script><script src="/show/app.js?v=night4"></script></html>
+

@@ -1,0 +1,37 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>Velvet Cellar · The wireless</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#ffedcc;background:radial-gradient(ellipse at top,#551026,#180911 84%) fixed;font:17px/1.45 Georgia,serif;min-height:100vh}main{max-width:980px;margin:auto;padding:22px}header{border-block:3px double #bf925b;text-align:center;padding:14px 0;margin-bottom:14px}small,summary,label,.tag{color:#e9bc7a;font:600 12px/1.6 system-ui;letter-spacing:.15em;text-transform:uppercase}h1,h2,p{margin:5px 0 12px;font-weight:400}h1{font-size:clamp(32px,5vw,56px);line-height:1.08}button,input,select{background:#2a101c;border:1px solid #b38756;color:inherit;min-height:46px;border-radius:5px;padding:10px;font:16px Georgia;max-width:100%;cursor:pointer}input,select{width:100%;margin:5px 0 12px}button:hover{background:#65243a}.gold{background:#efc986;color:#260c13;font-weight:bold}.gold:hover{background:#ffe0a7}.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.row>*{flex:1 1 auto}details,section{padding:14px;border:1px solid #96694288;background:#15081066;margin:12px 0}summary{cursor:pointer}#deck{display:grid;grid-template-columns:1.2fr 1fr;gap:18px}#screen{position:relative;background:#10070c;aspect-ratio:16/9;width:100%;overflow:hidden;container-type:inline-size}video,#board{width:100%;height:100%;position:absolute;inset:0;object-fit:contain}#board{display:grid;align-content:center;text-align:center;background:radial-gradient(#69142c,#290713);font-size:3.6cqw;line-height:1.3;padding:5%;outline:3px double #c79560;outline-offset:-2cqw}#board strong{font-size:6cqw;font-weight:normal}#board small{font-size:1.7cqw;margin-bottom:1.4cqw}#board svg{width:30cqw;height:30cqw;margin:auto}svg{max-width:100%;background:white}#clock{position:absolute;right:3%;bottom:5%;font:3cqw Georgia;color:#ffdf99;background:#170b10;padding:.2em .5em;border:1px solid}#clock:empty,[hidden]{display:none!important}#out{font-size:15px;color:#edc284}#pair svg{width:220px}progress{width:100%;accent-color:#ecc783}#results{white-space:pre-line;font-size:16px}#guest,#phone{max-width:470px;margin:auto}body.tv{display:grid;place-items:center;background:black;overflow:hidden}body.tv #screen{width:min(100vw,177.77vh)}@media(max-width:700px){#deck{display:block}main{padding:13px}}
+
+body.stage {overflow:hidden;background:black}
+body.stage #screen {position:fixed;inset:0;margin:auto;width:min(100vw,177.777dvh);height:auto;z-index:20;background:black;box-shadow:0 0 0 200vmax black}
+body.stage main{visibility:hidden}body.stage #screen,body.stage #screen *{visibility:visible}
+#unlock{position:absolute;bottom:15%;left:20%;width:60%;z-index:5}
+#screen:fullscreen{height:100%;width:100%;display:grid;place-items:center}
+
+main{padding-bottom:125px}#deck>*{min-width:0}#phone header{margin:0}#error:not(:empty){position:sticky;bottom:68px;padding:10px;background:#421325;color:#ffdf99;z-index:10;text-align:center}
+#controls h2{font-size:clamp(22px,3vw,30px);line-height:1.2}
+#controls .gold{min-height:55px;width:100%;font-size:19px}
+#time{font:tabular-nums 25px Georgia;color:#ffde99;font-variant-numeric:tabular-nums}
+#schedule div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #ad874944;padding:5px}
+#board{background:radial-gradient(ellipse at 50% 110%,#983747,#4a0b24 55%,#210a16);isolation:isolate;overflow:hidden}
+#board:before,#board:after{content:"";position:absolute;inset:8% 4%;border:1px solid #d6b36a66;pointer-events:none;z-index:-1}
+#board:after{inset:auto -25% -134%;height:180%;border-radius:50%;background:repeating-conic-gradient(#f5d0782a 0deg .15deg,transparent .25deg 6deg);animation:sweep 90s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+#board strong{font-size:5.5cqw;margin:.4em 0}#board svg{width:29cqw;height:29cqw}
+#board:has(svg) strong{margin:0 0 1cqw;font-size:4cqw}
+#board:has(svg) small{display:none}
+#clock{bottom:3%;right:3%}#clock:empty{display:none}
+#role,#phase{display:block}#hint,#audioState,#linkState{font:14px/1.45 system-ui;color:#f2daba;margin:.4em 0}
+#phone details{padding:12px}#tally{scroll-margin:16px}
+@media(max-width:600px){header{padding:7px}header small:first-child{display:none}h1{font-size:28px}main{padding-bottom:130px}}
+</style>
+<main><header><small>Est. 1925　 •　 Bristol</small><h1>The Velvet Cellar</h1><small id=role>Private broadcast</small></header>
+<div id=guest hidden></div><div id=phone hidden></div>
+<div id=load><section><h2>Set up the wireless</h2><p>Choose the private show file on this iPad or laptop. Audio, films and photographs play here and stay on this device.</p><input type=file id=file><div id=msg></div><p>After a refresh, choose the same file to recover your position.</p></section></div>
+<div id=host hidden><div id=deck><div><div id=screen><video playsinline id=film></video><div hidden id=board></div><div id=clock></div><button class=gold id=unlock hidden>Tap to enable playback</button></div><progress id=progress value=0 max=1></progress><div class=row><button id=tv>Open audience screen ↗</button><button id=full>Audience view · this device</button></div><p id=out></p><p id=guide></p></div>
+<div><button id=arm class=gold>Enable sound & test bell</button><div id=controls></div><details><summary>Advanced · Jump to a cue</summary><select id=list></select><button id=jump>Play selection</button></details>
+<details><summary>Pair phone or iPad · private</summary><p>Scan privately on your phone. Keep this code off the projector.</p><div id=pair></div><div id=paired></div><button id=link>Connect remote</button></details></div></div></div>
+<div id=extra hidden><details open id=plan><summary>Evening schedule · estimated</summary><div id=schedule></div><p id=shift></p></details><details><summary>Advanced · clocks, sound & recovery</summary><p>Set a fresh countdown. During investigations use +5 to extend the existing clock.</p><div class=row id=timers></div></details>
+<details id=tally><summary>Private tally & announcements</summary><p>Refresh after voting. Check ties and edit names before revealing each screen.</p><button id=count>Get totals</button><div id=results></div><div id=fields></div><div class=row><button id=sus>Reveal suspect</button><button id=aw>Reveal awards</button></div></details></div>
+<div id=error role=status></div></main><script src=/show/qr.js></script><script src="/show/app.js?v=night4"></script></html>
+
