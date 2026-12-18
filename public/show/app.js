@@ -36,7 +36,7 @@ const stamps=[0,297,0,25,53,34,35,27,22,25,21,29,27,16,34,36,21,23,38,23,35,205,
 const budget={1:60,3:420,4:600,5:120,6:1219,14:120,15:120,16:1201,20:120,21:629,22:120,26:600,36:120,37:420,39:120,43:30}
 for(let j=28;j<=34;j++)budget[j]=60
 const stages={1:'Opening',5:'Round two',15:'Round three',21:'Interval',22:'Round four',27:'Final questions',36:'Prepare accusations',37:'Open floor',39:'Voting',40:'Final reveal',44:'Birthday toast',45:'Finish'}
-const span=n=>[6,16,21].includes(n)?budget[n]:stamps[n]+(budget[n]||0)
+const span=n=>[7,8,9,10,11,12,17,18].includes(n)?0:[6,16,21].includes(n)?budget[n]:stamps[n]+(budget[n]||0)
 const planAt=n=>{let t=0;for(let j=1;j<n;j=next(j))t+=span(j);return t}
 const hh=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})
 let started=0,entered=0,called=false,warned=false,minute=false,blocked=false,memo='',result='',aView,autoMusic=true,tallyCount=0,ack=[],storageKey,stopped=false
@@ -54,6 +54,7 @@ function estimate(a){
  if(n>=6&&n<=13&&a.deadline)n=12
  if(n>=16&&n<=19&&a.deadline)n=18
  if(n===38)n=37
+ if(a.live&&[12,18].includes(n)&&!a.deadline)remain=secs+1200
  if(a.i===0||([6,16,21].includes(n)&&!a.deadline&&a.live))remain=span(n)-(a.i?a.pos:0)
  if(a.deadline&&[5,15,22,36].includes(n))remain=rem
  let start=a.started||now
@@ -61,9 +62,9 @@ function estimate(a){
  if(!a.i)drift=0
  if(a.i===44&&!a.live)drift=now-start-planAt(45)*1000
  let rows=Object.entries(stages).filter(([j])=>+j>a.i).map(([j,label])=>[label,hh(start+planAt(+j)*1000+drift)])
- if(a.deadline&&room(a.i)&&!a.called){
+ if(a.deadline&&(room(a.i)||[6,7,8,9,10,11,16,17].includes(a.i))&&!a.called){
  rows.unshift(['Summon guests',hh(now+rem*1000)])
- let w=a.i===12?180:a.i===18?240:60
+ let w=n===12&&!a.warned?180:n===18&&!a.warned?240:60
  if(rem>w&&!a.minute)rows.unshift(['Warning',hh(now+(rem-w)*1000)])
  }
  $('schedule').innerHTML=rows.map(([x,t])=>'<div>'+x+'<b>'+t+'</b></div>').join('')
@@ -148,6 +149,7 @@ function play(n,jump=false,resume=0){
  if(!preserve){clock(0);minute=warned=false;autoMusic=true}
  if(n===0)started=0
  else if(!started||n===1||jump)started=Date.now()-1000*planAt(n)
+ if(jump&&[12,18].includes(n))started+=1000*(1200+stamps[n])
  if([13,19].includes(n)){warned=true;if(!deadline)clock(n===13?180:240)}
  film.loop=i===0;film.muted=i===0;live=i!==0;film.onended=finish
  $('unlock').hidden=true;film.src=urls[i];if(resume)film.currentTime=resume
@@ -164,6 +166,7 @@ function finish(){
  live=false;paused=false;entered=Date.now()
  if([35,40,41,42].includes(i)&&urls[next()]){play(next());return}
  if(waits[i]&&!deadline)clock(waits[i])
+ if([12,18].includes(i)&&!deadline)clock(1200)
  if(after[i])title(...after[i])
  else if(i===39){
  closed();board.hidden=true;film.muted=true;film.src=urls.ballot
