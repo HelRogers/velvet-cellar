@@ -28,12 +28,14 @@ function fmt(n){n=Math.ceil(Math.max(n,0));return Math.floor(n/60)+':'+String(n%
 const after={3:['Introductions','Page 5 · Around the room'],4:['Meet the guests','Pages 5–7 · Mingle and compare notes'],5:['First enquiries','Page 8 · Open Round Two'],12:['Follow the leads','Page 8 · Living room and both kitchens'],13:['Three minutes left','Finish your conversations'],14:['Fact or gossip?','What did you see for yourself?'],15:['Compare stories','Page 9 · Open Round Three'],18:['Compare stories','Page 9 · Follow the new evidence'],19:['Four minutes left','One final conversation'],20:['Whose story changed?','Compare what you heard'],21:['The interval','Ten minutes off duty · Keep page 10 closed'],22:['The stakes are raised','Page 10 · Open Round Four'],26:['Private enquiries','Page 10 · Ask your final questions'],27:['Final questions','Seven witnesses · One at a time'],36:['Prepare your case','Pages 11–12 · A suspect and one reason'],37:['The floor is open','Name your suspect and give one reason'],38:['The floor is open','Who will go first?'],40:['Who killed Johnny McGraw?','The truth, in his own words.']}
 const guides={0:'Move the audience window to the projector and double-click it. Start the opening at eight.',1:'Take questions. Explain the labelled envelopes.',3:'Wait for everyone to introduce themselves.',4:'Ten minutes. Summon everyone before the next cue.',12:'Use the warning at three minutes remaining.',13:'Summon everyone when time runs out.',14:'Hear two or three replies.',18:'Use the warning at four minutes remaining.',19:'Summon everyone at zero.',21:'Take a break. Summon everyone before Round Four.',26:'Summon everyone when the ten minutes end.',37:'Allow every accusation and reply. Jump to 38 only if needed.',39:'Review the tally privately, then reveal suspect and awards. Next starts the final silence.',40:'Wait for quiet.',41:'Wait for quiet before the reveal.',42:'Let the reaction settle.',43:'Make sure everyone has a glass.',44:'End of show. Restart the party playlist.'}
 const next=()=>i===1?3:i===37?39:i+1
-function state(){return {guests:names,i,now:cues[i],next:cues[next()]||'End',live,paused,poll,last,time:Date.now()}}
+function state(){return {list:cues,guests:names,i,now:cues[i],next:cues[next()]||'End',live,paused,poll,last,time:Date.now()}}
 function status(a){
  $('now').textContent=String(a.i).padStart(2,'0')+' · '+a.now
  $('next').textContent='Play next · '+a.next;$('next').disabled=a.live||a.i===44
  $('pause').textContent=a.paused?'Resume':'Pause'
- if(phone){poll=a.poll;$('role').textContent=Date.now()-a.time>18000?'Connection stale':'Host remote'}
+ if(phone){
+ if(!$('target').options.length)a.list.forEach((s,k)=>{if(s)$('target').add(new Option(k+' · '+s,k))})
+ poll=a.poll;$('role').textContent=Date.now()-a.time>18000?'Connection stale':'Host remote'}
 }
 function publish(){if(remote)api('state',state()).catch(error)}
 function update(){status(state());$('guide').textContent=guides[i]||'Allow the room to respond before continuing.';$('list').value=i;publish()}
@@ -49,8 +51,8 @@ function play(n){
  if(paused&&deadline)deadline+=Date.now()-freeze
  stop();i=n;activeClock=false;board.hidden=true;$('error').textContent=''
  if(![7,8,9,10,11,12,13,17,18,19].includes(i))clock(0)
- if(i===0){film.loop=true;film.muted=true}else{film.loop=false;film.muted=false;live=true}
- film.src=urls[i];film.play().catch(e=>{if(e.name!=='AbortError'){live=false;error(e);update()}})
+ if(i===0){film.loop=true;film.muted=!document.body.classList.contains('stage')}else{film.loop=false;film.muted=false;live=true}
+ $('unlock').hidden=true;film.src=urls[i];film.play().catch(e=>{if(e.name!=='AbortError'){live=false;$('unlock').hidden=false;error(e);update()}})
  if(i===39){
   poll=rand();$('results').textContent='';fields.forEach((_,k)=>$('w'+k).value='');let here=poll;title('Opening the ballot…')
   api('open',names,poll).then(()=>{if(i!==39||here!==poll||!live)return;voteReady=true;title('The verdict',qr(base+'#vote/'+poll));update()}).catch(e=>{title('The verdict','Please wait for your hosts');error(e)})
@@ -82,6 +84,7 @@ function tick(){
  $('progress').value=t/(film.duration||1)
 }
 function action(cmd,v){
+ if(cmd==='jump'&&Number.isInteger(v))play(v)
  if(cmd==='next'&&!live&&i<44)play(next())
  if(cmd==='replay')play(i)
  if(cmd==='pause'){
@@ -101,10 +104,10 @@ function action(cmd,v){
  }
  update()
 }
-let pending
+let sent=0,pending
 async function send(c,v){
  if(!phone)return action(c,v)
- if(pending)return
+ if(pending&&Date.now()-sent<12000)return;sent=Date.now()
  pending=rand();$('error').textContent='Sending…'
  try{await api('send',{c,v,nonce:pending,at:Date.now()})}catch(e){pending=null;error(e)}
 }
@@ -117,7 +120,7 @@ async function connect(){
  async function listen(){
  try{
  let m=await api('read')
- if(m&&m.nonce!==last&&Math.abs(Date.now()-m.at)<12000){last=m.nonce;action(m.c,m.v)}
+ if(m)$('paired').textContent='Phone command received';if(m&&m.nonce!==last&&Math.abs(Date.now()-m.at)<12000){last=m.nonce;action(m.c,m.v)}
  if(++beat%8===0)publish()
  }catch(e){error(e)}
  setTimeout(listen,1050)
@@ -181,10 +184,28 @@ async function load(file){
  jazz.src=urls.Jazz;signal.src=urls.Recall
  controls();cues.forEach((s,k)=>{if(s)$('list').add(new Option(k+' · '+s,k))})
  $('jump').onclick=()=>{if(!live||confirm('Interrupt playback and jump?'))play(+$('list').value)}
- $('tv').onclick=openTV;$('full').onclick=()=>screenEl.requestFullscreen().catch(()=>error('Double-click the audience window for full screen.'))
+ $('tv').onclick=openTV;$('unlock').onclick=async()=>{await film.play();live=i!==0;$('unlock').hidden=true;update()}
+ film.onplaying=()=>{$('unlock').hidden=true}
+ const leave=()=>{document.body.classList.remove('stage');if(document.fullscreenElement)document.exitFullscreen();wake?.release()}
+ let wake
+ $('full').onclick=()=>{
+ document.body.classList.add('stage')
+ if(i===0){film.muted=false;film.play().catch(()=>$('unlock').hidden=false)}
+ screenEl.requestFullscreen?.().catch(()=>{})
+ navigator.wakeLock?.request('screen').then(x=>wake=x).catch(()=>{})
+ }
+ let tapped=0
+ screenEl.onclick=e=>{if(e.target===$('unlock'))return
+ let t=Date.now();if(t-tapped<520)leave();tapped=t}
+ document.onkeydown=e=>{if(e.key==='Escape')leave()}
+ document.onfullscreenchange=()=>{if(!document.fullscreenElement)leave()}
  $('link').onclick=connect;setInterval(tick,180);play(0)
 }
 if(mode==='vote')guest()
 else if(phone){
- $('phone').hidden=false;$('load').hidden=true;$('phone').append($('controls'));controls();watch()
+ $('phone').hidden=false;$('load').hidden=true;$('phone').append($('controls'));controls()
+ const menu=document.createElement('details')
+ menu.innerHTML='<summary>Jump to a cue</summary><select id=target></select><button id=go>Play selection</button>'
+ $('phone').append(menu);$('go').onclick=()=>{if(confirm('Play the selected cue now?'))send('jump',+$('target').value)}
+ watch()
 }else $('file').onchange=e=>load(e.target.files[0]).catch(error)
