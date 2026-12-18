@@ -6,7 +6,7 @@
 # file when they confirm a dossier is theirs: see docs/PRIVATE-FILES.md.
 
 [build]
-  command = "npm run build"
+  command = "npm run build && npm install --no-save --no-package-lock --ignore-scripts --prefix netlify/functions @netlify/blobs@9"
   publish = "dist"
 
 [build.environment]
