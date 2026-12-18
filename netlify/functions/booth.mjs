@@ -19,13 +19,14 @@ export default async req=>{
  if(typeof key!=='string'||Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))).toString('hex')!==digest)return result({},403)
  if(op==='open')await put('poll',{names:v,until:Date.now()+360000})
  if(op==='close')await put('poll',{until:0})
- if(op==='send')await put('request',v)
- if(op==='read')return result(await get('request'))
- if(op==='state')await put('state',v)
- if(op==='status')return result(await get('state'))
+ if(op==='send')await put('request',{...v,serverAt:Date.now()})
+ if(op==='read'){const data=await get('request');return result(data?.serverAt?{...data,ageMs:Math.max(0,Date.now()-data.serverAt)}:data)}
+ if(op==='state')await put('state',{...v,serverAt:Date.now()})
+ if(op==='status'){const data=await get('state');return result(data?.serverAt?{...data,ageMs:Math.max(0,Date.now()-data.serverAt)}:data)}
  if(op==='count'){
   const {blobs}=await db.list({prefix:id+'/votes/'})
   return result(await Promise.all(blobs.map(b=>db.get(b.key,{type:'json'}))))
  }
  return result({ok:true})
 }
+

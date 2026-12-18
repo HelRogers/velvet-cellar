@@ -72,19 +72,27 @@ function estimate(a){
  $('shift').textContent=(!a.i?'If you begin now':dm?Math.abs(dm)+' min '+(dm>0?'behind':'ahead')+' · started '+hh(start):'On schedule')+' · Estimates include time for replies.'
 }
 let ctx,musicGain,source,fx,boost,clip,fadeID,bellBuffer,bed,bedStart=0,offset=0,musicOn=false,level=.32
+const apple=/iPad|iPhone|iPod/.test(window.navigator?.userAgent||'')||(window.navigator?.platform==='MacIntel'&&window.navigator.maxTouchPoints>1)
+const chime=new Audio()
+let chimeTimer,chimeReady=false
+function warm(){
+ try{arm().catch(()=>{})}catch{}
+}
 function arm(){
  if(!ctx){
  ctx=new (window.AudioContext||window.webkitAudioContext)()
  musicGain=ctx.createGain();musicGain.gain.value=0;musicGain.connect(ctx.destination)
+ if(!apple){
  source=ctx.createMediaElementSource(film)
  const dry=ctx.createGain();source.connect(dry);dry.connect(ctx.destination);boost=dry
  clip=ctx.createWaveShaper();clip.curve=Float32Array.from({length:4097},(_,k)=>.94*Math.tanh(2.45*(k/2048-1)))
  fx=ctx.createGain();fx.gain.value=0;source.connect(clip);clip.connect(fx);fx.connect(ctx.destination)
  }
+ }
  return ctx.resume()
 }
 function shape(){
- if(!ctx)return
+ if(!fx)return
  const t=film.currentTime
  const v=i===42?Math.max(0,Math.min(1,(t-9.75)*6,(15.98-t)*9)):0
  fx.gain.setTargetAtTime(v,ctx.currentTime,.012);boost.gain.setTargetAtTime(1-v,ctx.currentTime,.012)
@@ -97,6 +105,15 @@ async function buffer(name){
 function soundOK(){if(ctx?.state!=='running')throw Error('Tap Enable sound & test bell on the playback device.')}
 let bell,version=0
 async function ring(short=false){
+ if(apple){
+  clearTimeout(chimeTimer)
+  chime.currentTime=0
+  try{await Promise.race([chime.play(),new Promise((_,reject)=>setTimeout(()=>reject(Error('Bell timeout')),4000))])}
+  catch(e){chime.pause();chimeReady=false;throw Error('Bell unavailable. Tap Test bell directly on the iPad. '+e.message)}
+  chimeReady=true
+  if(short)chimeTimer=setTimeout(()=>chime.pause(),1000)
+  return
+ }
  soundOK()
  const buf=await buffer('Recall');soundOK()
  bell?.stop();bell=ctx.createBufferSource();bell.buffer=buf;bell.connect(ctx.destination);bell.start(0,0,short?1:buf.duration)
@@ -123,7 +140,7 @@ async function music(on,fade=.65){
 }
 function fail(e){notice=e.message||String(e);error(notice);if(!phone&&cues)update()}
 function roomMusic(){if(autoMusic&&!paused&&!called)music(true).then(update).catch(fail)}
-function state(){return {list:cues,guests:names,i,now:cues[i],live,paused,poll,last,time:Date.now(),called,deadline,freeze,warned,minute,entered,started,blocked,notice,ack,musicOn,level,armed:ctx?.state==='running',pos:film.currentTime||0,tallyCount,voteReady,stopped}}
+function state(){return {list:cues,guests:names,i,now:cues[i],live,paused,poll,last,time:Date.now(),called,deadline,freeze,warned,minute,entered,started,blocked,notice,ack,musicOn,level,armed:apple?chimeReady:ctx?.state==='running',pos:film.currentTime||0,tallyCount,voteReady,stopped}}
 let publishing=false,dirty=false
 async function publish(){
  if(!remote)return
@@ -137,7 +154,7 @@ function save(){
 }
 function update(){if(!cues)return;status(state());$('guide').textContent=tip(i);if(document.activeElement!==$('list'))$('list').value=i;save();publish()}
 function closed(){voteReady=false;if(poll)api('close',null,poll).catch(fail)}
-function stop(){film.pause();music(false,.25);bell?.stop();paused=false;live=false;hold=false;freeze=0}
+function stop(){film.pause();music(false,.25);chime.pause();bell?.stop();paused=false;live=false;hold=false;freeze=0}
 let generation=0
 function play(n,jump=false,resume=0){
  if(!urls[n]||!cues[n])throw Error('This cue is unavailable in this file.')
@@ -239,7 +256,7 @@ async function action(cmd,v){
  else if(cmd==='replay')play(i)
  else if(cmd==='pause'){
   if(paused){if(deadline)deadline+=Date.now()-freeze;entered+=Date.now()-freeze;freeze=0;paused=false;if(live||!i)await film.play();if(hold)await music(true)}
-  else{paused=true;freeze=Date.now();hold=musicOn;film.pause();music(false,0);bell?.stop()}
+  else{paused=true;freeze=Date.now();hold=musicOn;film.pause();music(false,0);chime.pause();bell?.stop()}
  }
  else if(cmd==='stop'){generation++;stop();clock(0);if(i===39)closed();stopped=true;title('Intermission','Please stand by')}
  else if(cmd==='call')summon()
@@ -261,38 +278,43 @@ async function action(cmd,v){
 }
 let pending,sent=0
 async function send(c,v){
- if(!phone){try{if(ctx?.state!=='running')await arm();await action(c,v)}catch(e){fail(e)}return}
+ if(!phone){try{if(ctx?.state!=='running')warm();await action(c,v)}catch(e){fail(e)}return}
+ if(!aView||Date.now()-aView.time>16000)return error('Player offline. Open the show on the iPad and scan its current private QR.')
  if(pending&&Date.now()-sent<12000)return error('Waiting for the previous command…')
  sent=Date.now();pending=rand();error('Sending…')
  try{await api('send',{c,v,nonce:pending,at:Date.now(),scene:aView.i})}catch(e){pending=null;error(e)}
 }
 async function connect(){
- if(remote)return
- await arm().catch(fail)
+ if(remote){publish();return}
+ warm()
  remote=true
  await api('state',state()).catch(e=>{remote=false;throw e})
- $('pair').innerHTML=qr(base+'remote/#phone/'+id+'/'+key)
- $('paired').textContent='Ready to pair · scan on both devices'
+ $('pair').innerHTML=qr(base+'remote/?v=5#phone/'+id+'/'+key)
+ $('paired').textContent='Ready · scan on your phone'
  let beat=0
  async function listen(){
  try{
  let m=await api('read')
- if(m&&m.nonce!==last&&Math.abs(Date.now()-m.at)<12000){
+ if(m&&m.nonce!==last&&(m.ageMs??Math.abs(Date.now()-m.at))<12000){
  last=m.nonce;let reply=''
  try{if(m.scene!==undefined&&m.scene!==i&&m.c!=='jump')throw Error('Scene changed. Check before retrying.');await action(m.c,m.v)}
  catch(e){reply=e.message;fail(e)}
  ack=[...ack.slice(-4),[last,reply]];publish()
  }
- if(++beat%5===0)publish()
+ if(++beat%3===0)publish()
  }catch(e){$('paired').textContent='Connection lost · retrying';error(e)}
  setTimeout(listen,850)
  }listen()
 }
 async function watch(){
  try{let a=await api('status');if(a){
+ if(Number.isFinite(a.ageMs)){
+ const delta=Date.now()-a.ageMs-a.time
+ for(const k of ['time','deadline','freeze','entered','started'])if(a[k])a[k]+=delta
+ }
  status(a);const answer=a.ack?.find(([k])=>k===pending)
- if(answer){pending=null;error(answer[1]||'')}
- else if(pending&&Date.now()-sent>12000){pending=null;error('No confirmation · check screen before retrying')}
+ if(answer){pending=null;error(answer[1]||'Received by player')}
+ else if(pending&&Date.now()-sent>12000){pending=null;error('No reply. Check the iPad screen first. Keep Safari open there and scan its current private QR again.')}
  }}catch(e){$('role').textContent='Reconnecting…';error(e)}
  setTimeout(watch,1150)
 }
@@ -396,18 +418,19 @@ async function load(file){
  let at=len+4,h=JSON.parse(await file.slice(4,at).text())
  for(let [name,size] of h.files){urls[name.split('.')[0]]=URL.createObjectURL(file.slice(at,at+size,name.endsWith('mp3')?'audio/mpeg':'video/mp4'));at+=size}
  if(at!==file.size||!urls[44])throw Error('Incomplete file. Finish downloading first.')
+ chime.src=urls.Recall;chime.preload='auto'
  names=h.guests;key=h.key;cues=h.cues
  $('host').hidden=false;$('load').hidden=true
 
  controls();cues.forEach((s,k)=>{if(s)$('list').add(new Option(k+' · '+s,k))})
  $('jump').onclick=()=>{if(confirm('Jump now? This replaces the current scene.'))send("jump",+$('list').value)}
- $('tv').onclick=()=>{arm().then(update).catch(fail);openTV()};$('unlock').onclick=async()=>{arm();await film.play();live=i!==0;$('unlock').hidden=true;update()}
+ $('tv').onclick=()=>{warm();openTV()};$('unlock').onclick=async()=>{warm();await film.play();live=i!==0;blocked=false;$('unlock').hidden=true;update()}
  film.onplaying=()=>{$('unlock').hidden=true}
  const leave=()=>{document.body.classList.remove('stage');if(document.fullscreenElement)document.exitFullscreen();wake?.release()}
  let wake
  $('full').onclick=()=>{
  document.body.classList.add('stage')
- arm().then(update).catch(fail);if(i===0){film.muted=false;film.play().catch(()=>$('unlock').hidden=false)}
+ warm();if(i===0){film.muted=false;film.play().catch(()=>$('unlock').hidden=false)}
  screenEl.requestFullscreen?.().catch(()=>{})
  navigator.wakeLock?.request('screen').then(x=>wake=x).catch(()=>{})
  }
@@ -416,8 +439,8 @@ async function load(file){
  let t=Date.now();if(t-tapped<520)leave();tapped=t}
  document.onkeydown=e=>{if(e.key==='Escape')leave()}
  document.onfullscreenchange=()=>{if(!document.fullscreenElement)leave()}
- $('arm').onclick=async()=>{try{await arm();await ring();notice='';update()}catch(e){fail(e)}}
- $('link').onclick=connect
+ $('arm').onclick=async()=>{try{if(apple)warm();else await arm();await ring();notice='Bell playing · check TV volume';error('');update()}catch(e){fail(e)}}
+ $('link').onclick=()=>connect().catch(fail)
  film.ontimeupdate=shape;setInterval(()=>{if(i===42)shape()},30)
  film.onplaying=()=>{blocked=false;notice='';$('unlock').hidden=true;update()}
  film.onerror=()=>{blocked=true;fail(Error('Media unavailable · reload the show file.'))}
