@@ -179,16 +179,25 @@ function play(n,jump=false,resume=0){
  update()
 }
 const clockEl=$('clock')
+function artwork(k=i){
+ const card=urls['hold'+({13:12,19:18,38:37,39:'ballot'}[k]||k)]
+ if(!card)return false
+ const content='<img class="artwork" src="'+card+'" alt="">'
+ if(board.innerHTML!==content)board.innerHTML=content
+ board.hidden=false
+ return true
+}
 function finish(){
  live=false;paused=false;entered=Date.now()
  if([35,40,41,42].includes(i)&&urls[next()]){play(next());return}
  if(waits[i]&&!deadline)clock(waits[i])
  if([12,18].includes(i)&&!deadline)clock(1200)
- if(after[i])title(...after[i])
+ if(i!==39&&artwork()){ /* keep the designed card */ }
+ else if(after[i])title(...after[i])
  else if(i===39){
  closed();board.hidden=true;film.muted=true;film.src=urls.ballot
- film.onended=()=>{film.onended=finish;title('The votes are in')}
- film.play().catch(()=>title('The votes are in'))
+ film.onended=()=>{film.onended=finish;artwork()||title('The votes are in')}
+ film.play().catch(()=>artwork()||title('The votes are in'))
  }else if(i===1)title('Any questions?','Keep your envelope closed.')
  else if(i===43)title('A birthday toast','Charge your glasses')
  if(room(i))roomMusic()
@@ -202,7 +211,7 @@ function summon(){
  ring().catch(fail);update()
 }
 function one(){
- minute=true;title('One minute left','Finish your conversation')
+ minute=true;if(!artwork())title('One minute left','Finish your conversation')
  if(musicOn){gain(.05,.12);setTimeout(()=>{if(musicOn)gain(level)},1450)}
  ring(true).catch(fail);update()
 }
@@ -233,20 +242,22 @@ async function countLive(){
 function tick(){
  const t=film.currentTime||0
  if(live&&!activeClock&&((i===6&&t>=18.62)||(i===16&&t>=.6)||(i===21&&t>=29))){if(!deadline)clock(i===21?600:1200);activeClock=true;update()}
- if(live&&i===21&&t>=29&&board.hidden){title(...after[21]);update()}
+ if(live&&i===21&&t>=29&&board.hidden){artwork()||title(...after[21]);update()}
  if(i===39&&live&&t>=327.6&&voteReady){closed();title('Voting closed');update()}
  auto()
+ const positioned=urls.hold12&&([4,12,13,18,19,21,26].includes(i)||(!live&&[5,15,22,36].includes(i)))
+ clockEl.className=(positioned?'brass':'')+(deadline&&left()<=60?' urgent':'')
  clockEl.textContent=i===39&&live?(t>=27.6&&t<327.6?fmt(327.6-t):''):deadline?fmt(left()):''
  $('out').textContent=(paused?'Paused':live?'On air':'Waiting for host')+' · '+fmt(t)+' / '+fmt(film.duration||0)
  $('progress').value=t/(film.duration||1)
 }
 function resetTime(s){
  if(i===39)throw Error('Voting uses the recorded countdown.')
- if(called){called=false;title(...(after[i]||['Investigation']));roomMusic()}
+ if(called){called=false;artwork()||title(...(after[i]||['Investigation']));roomMusic()}
  clock(Math.max(0,s));if(s>60)minute=false
  if((i===12&&s>180)||(i===18&&s>240))warned=false
  if(i===21||i===6||i===16)activeClock=true
- if(!live&&room(i)&&!called&&s>0)title(...(i===13?after[12]:i===19?after[18]:after[i]))
+ if(!live&&room(i)&&!called&&s>0)artwork()||title(...(i===13?after[12]:i===19?after[18]:after[i]))
 }
 async function action(cmd,v){
  notice=''
@@ -289,7 +300,7 @@ async function connect(){
  warm()
  remote=true
  await api('state',state()).catch(e=>{remote=false;throw e})
- $('pair').innerHTML=qr(base+'remote/?v=5#phone/'+id+'/'+key)
+ $('pair').innerHTML=qr(base+'remote/?v=6#phone/'+id+'/'+key)
  $('paired').textContent='Ready · scan on your phone'
  let beat=0
  async function listen(){
@@ -406,6 +417,7 @@ function openTV(){
   if(!win||win.closed||win.document!==doc)return
   b.hidden=board.hidden
   if(!b.hidden&&prev!==board.innerHTML)b.innerHTML=prev=board.innerHTML
+  timer.className=clockEl.className
   if(timer.textContent!==clockEl.textContent)timer.textContent=clockEl.textContent
   if(b.hidden&&film.readyState>=2&&time!==film.currentTime){ctx.drawImage(film,0,0,1280,720);time=film.currentTime}
   win.requestAnimationFrame(refresh)
@@ -416,10 +428,10 @@ async function load(file){
  const len=new DataView(await file.slice(0,4).arrayBuffer()).getUint32(0,true)
  if(len>100000)throw Error('Choose Cellar-Private.vc')
  let at=len+4,h=JSON.parse(await file.slice(4,at).text())
- for(let [name,size] of h.files){urls[name.split('.')[0]]=URL.createObjectURL(file.slice(at,at+size,name.endsWith('mp3')?'audio/mpeg':'video/mp4'));at+=size}
+ for(let [name,size] of h.files){urls[name.split('.')[0]]=URL.createObjectURL(file.slice(at,at+size,name.endsWith('mp3')?'audio/mpeg':name.endsWith('.jpg')?'image/jpeg':'video/mp4'));at+=size}
  if(at!==file.size||!urls[44])throw Error('Incomplete file. Finish downloading first.')
  chime.src=urls.Recall;chime.preload='auto'
- names=h.guests;key=h.key;cues=h.cues
+ $('role').textContent=urls.hold12?'Private broadcast · Final':'Private broadcast · Earlier file';names=h.guests;key=h.key;cues=h.cues
  $('host').hidden=false;$('load').hidden=true
 
  controls();cues.forEach((s,k)=>{if(s)$('list').add(new Option(k+' · '+s,k))})
@@ -453,6 +465,7 @@ async function load(file){
  else if(rec.live)play(rec.i,true,Math.max(0,rec.pos-1))
  else{i=rec.i;called=rec.called;warned=rec.warned;minute=rec.minute
  if(called)title('Back to the living room')
+ else if(artwork()){}
  else if(after[i])title(...after[i])
  else title(cues[i].split(' · ')[0],i===39?'Voting closed':'')
  }
